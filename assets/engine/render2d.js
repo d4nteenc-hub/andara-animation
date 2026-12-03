@@ -1,5 +1,3 @@
-/* ANDARA RENDER 2D - menggambar karakter dari rangka engine sebagai SVG (bentuk datar bergradasi, TANPA pura-pura 3D).
- * Dipanggil lewat Andara.start(SCENE). Mendefinisikan window.renderFrame(t) dan window.__READY__. */
 (function () {
 const A = window.Andara, D2R = Math.PI / 180;
 const f = n => (+n).toFixed(1);
@@ -14,7 +12,6 @@ const fx = Object.assign({ shake: true, vignette: true, meteor: null }, SCENE.fx
 const tod = A.TOD[env.tod] || A.TOD.dusk, rand = A.rng(env.seed);
 const SK = A.SKIN;
 
-/* ---------- lingkungan ---------- */
 function skyline(seed, color, op, minH, maxH, bwMin, bwMax, gapHalf, windows) {
   const r = A.rng(seed); let x = -H * bwMax * .5, d = '', win = '';
   while (x < W + H * bwMax) {
@@ -68,7 +65,6 @@ if (env.type === 'city') envSvg += '<rect x="0" y="' + f(gY) + '" width="' + W +
   '<line x1="0" y1="' + f(H * .94) + '" x2="' + W + '" y2="' + f(H * .94) + '" stroke="' + tod.lane + '" stroke-width="' + f(H * .01) + '" stroke-linecap="round" stroke-dasharray="' + f(H * .065) + ' ' + f(H * .055) + '" opacity=".55"/>';
 else envSvg += '<ellipse cx="' + W / 2 + '" cy="' + f(gY + H * .05) + '" rx="' + f(W * .45) + '" ry="' + f(H * .05) + '" fill="' + tod.glow + '" opacity=".14"/>';
 
-/* ---------- gambar satu karakter (koordinat lokal: kaki di y=0, Y layar = -y) ---------- */
 function drawChar(c, st, J, t, idx) {
   const sp = c.spec, m = st.m, turn = J.turn, prof = turn > .5, T = J.top, Bp = J.base, top = sp.top, bot = sp.bottom;
   const L = (a, b, w, col, op) => '<line x1="' + f(a.x) + '" y1="' + f(-a.y) + '" x2="' + f(b.x) + '" y2="' + f(-b.y) + '" stroke="' + col + '" stroke-width="' + f(w) + '" stroke-linecap="round"' + (op ? ' opacity="' + op + '"' : '') + '/>';
@@ -79,13 +75,11 @@ function drawChar(c, st, J, t, idx) {
   const out = [];
   const hasAcc = n => sp.acc.find(a => a.name === n);
 
-  /* belakang: ransel */
   const bp = hasAcc('backpack');
   if (bp) {
     const bx = A.lerp(0, -(c.sw * .62 + 9), turn), bw = A.lerp(c.sw * 1.2, 11, turn);
     out.push('<rect x="' + f(T.x + bx - bw) + '" y="' + f(-T.y + 4) + '" width="' + f(bw * 2) + '" height="' + f(c.torsoLen * .62) + '" rx="' + f(5 * c.u) + '" fill="' + bp.color + '"/>');
   }
-  /* kaki */
   const leg = k => {
     const hip = J['hip' + k], kn = J['knee' + k], an = J['ankle' + k], toe = J['toe' + k], l = k === 'A' ? -1 : 1;
     let s = L(hip, kn, c.legW, SK) + L(kn, an, c.legW, SK);
@@ -98,13 +92,11 @@ function drawChar(c, st, J, t, idx) {
     return s;
   };
   out.push(leg('A'), leg('B'));
-  /* rok / gaun */
   if (dress || bot.style === 'skirt') {
     const col = dress ? top.color : bot.color, drop = c.legLen * (sp.type.startsWith('elder') ? .52 : .44), sway = Math.sin(t * 2 + idx) * 1;
     const wt = J.ew(c.hw * .98, c.hw * .6), wb = J.ew(c.hw * 1.6, c.hw * 1.1), yt = -(J.hipY + 6), yh = -(J.hipY - drop);
     out.push('<path d="M' + f(Bp.x - wt) + ' ' + f(yt) + 'L' + f(Bp.x - wb + sway) + ' ' + f(yh) + 'Q' + f(Bp.x) + ' ' + f(yh + 5) + ' ' + f(Bp.x + wb + sway) + ' ' + f(yh) + 'L' + f(Bp.x + wt) + ' ' + f(yt) + 'Z" fill="' + col + '" stroke="' + col + '" stroke-width="2" stroke-linejoin="round"/>');
   }
-  /* lengan jauh (A) di profil */
   const arm = k => {
     const Sh = J['sh' + k], E = J['el' + k], Hh = J['hand' + k], sc = sleeveCol(k);
     let s = L(Sh, E, c.armW, SK) + L(E, Hh, c.armW, SK);
@@ -113,7 +105,6 @@ function drawChar(c, st, J, t, idx) {
     return s + C(Hh, c.armW * .9, SK);
   };
   if (prof) out.push(arm('A'));
-  /* leher + badan */
   out.push(L(T, J.neckTop, c.armW * 1.25, SK));
   const dS = c.sw * .62, dH = c.hw * .62, wS = J.ew(c.sw, dS), wH = J.ew(c.hw, dH);
   const isF = sp.type === 'woman' || sp.type === 'girl' || sp.type === 'elder_f';
@@ -124,16 +115,13 @@ function drawChar(c, st, J, t, idx) {
   if (top.accent) out.push(L({ x: T.x - wS * .9, y: T.y - c.torsoLen * .3 }, { x: T.x + wS * .9, y: T.y - c.torsoLen * .3 }, 6 * c.u, top.accent));
   if (!dress && (bot.style === 'pants' || bot.style === 'shorts')) out.push(poly([[Bp.x - wH, -Bp.y - 11 * c.u], [Bp.x + wH, -Bp.y - 11 * c.u], [Bp.x + wH, -Bp.y + 3], [Bp.x - wH, -Bp.y + 3]], bot.color, 4) + L({ x: Bp.x - wH, y: Bp.y + 8 * c.u }, { x: Bp.x + wH, y: Bp.y + 8 * c.u }, 2.6, A.dark(bot.color, .35)));
   if (top.style === 'hoodie') out.push('<ellipse cx="' + f(T.x) + '" cy="' + f(-T.y - 1) + '" rx="' + f(wS * .95) + '" ry="' + f(6 * c.u) + '" fill="' + A.dark(top.color, .12) + '"/>' + L({ x: Bp.x - wH * .5, y: Bp.y + c.torsoLen * .22 }, { x: Bp.x + wH * .5, y: Bp.y + c.torsoLen * .22 }, 7 * c.u, A.dark(top.color, .14), .8));
-  /* aksesori badan */
   const tie = hasAcc('tie'); if (tie) out.push(poly([[T.x - 3 * c.u, -T.y + 2], [T.x + 3 * c.u, -T.y + 2], [T.x + 2 * c.u, -T.y + 26 * c.u], [T.x, -T.y + 30 * c.u], [T.x - 2 * c.u, -T.y + 26 * c.u]], tie.color, 1));
   if (bp) { const a = { x: T.x - wS * .55, y: T.y - 2 }, b = { x: Bp.x - wH * .5, y: Bp.y + c.torsoLen * .25 }; out.push(L(a, b, 3, A.dark(bp.color, .25)), L({ x: T.x + wS * .55, y: T.y - 2 }, { x: Bp.x + wH * .5, y: Bp.y + c.torsoLen * .25 }, 3, A.dark(bp.color, .25))); }
   const bag = hasAcc('bag'); if (bag) { const a = J.shA, b = { x: Bp.x + wH, y: Bp.y + 6 }; out.push(L({ x: a.x + 2, y: a.y + 2 }, b, 2.6, A.dark(bag.color, .2)), poly([[b.x - 8 * c.u, -b.y - 4], [b.x + 8 * c.u, -b.y - 4], [b.x + 8 * c.u, -b.y + 11 * c.u], [b.x - 8 * c.u, -b.y + 11 * c.u]], bag.color, 3)); }
-  /* lengan dekat (B) / kedua lengan di tampak depan */
   if (!prof) out.push(arm('A'));
   out.push(arm('B'));
   const cane = hasAcc('cane'); if (cane) { const h = J.handB; out.push(L(h, { x: h.x + 3, y: 0 }, 3.4 * c.u, cane.color), '<path d="M' + f(h.x - 5 * c.u) + ' ' + f(-h.y - 2) + 'Q' + f(h.x) + ' ' + f(-h.y - 9 * c.u) + ' ' + f(h.x + 5 * c.u) + ' ' + f(-h.y - 2) + '" fill="none" stroke="' + cane.color + '" stroke-width="' + f(3.4 * c.u) + '" stroke-linecap="round"/>'); }
 
-  /* kepala */
   const r = c.headR, k = r / 17, hx = J.head.x, hy0 = -J.head.y, R = r * 1.07;
   const hcol = sp.hair.color, hs = sp.hair.style, ws = sp.head.style, wc = sp.head.color;
   const cap = (col, RR, y0, ctrl) => { const yy = y0 * r, xe = Math.sqrt(Math.max(1, RR * RR - yy * yy)); return '<path d="M' + f(hx - xe) + ' ' + f(hy0 + yy) + 'A' + f(RR) + ' ' + f(RR) + ' 0 0 1 ' + f(hx + xe) + ' ' + f(hy0 + yy) + 'Q' + f(hx) + ' ' + f(hy0 + ctrl * r) + ' ' + f(hx - xe) + ' ' + f(hy0 + yy) + 'Z" fill="' + col + '" stroke="' + col + '" stroke-width="1" stroke-linejoin="round"/>'; };
@@ -148,7 +136,6 @@ function drawChar(c, st, J, t, idx) {
   if (hs === 'ponytail') { const px = hx + A.lerp(r * 1.0, -r * 1.05, turn); out.push('<ellipse cx="' + f(px) + '" cy="' + f(hy0 + r * .45) + '" rx="' + f(r * .3) + '" ry="' + f(r * .75) + '" fill="' + hcol + '" transform="rotate(' + f(A.lerp(-14, 12, turn)) + ' ' + f(px) + ' ' + f(hy0 - r * .1) + ')"/>'); }
   if (top.style === 'hoodie' && ws === 'none') out.push('<ellipse cx="' + f(hx) + '" cy="' + f(hy0 + r * 1.05) + '" rx="' + f(r * 1.1) + '" ry="' + f(r * .5) + '" fill="' + A.dark(top.color, .12) + '"/>');
   out.push('<circle cx="' + f(hx) + '" cy="' + f(hy0 + (ws === 'hijab' ? r * .06 : 0)) + '" r="' + f(ws === 'hijab' ? r * .93 : r) + '" fill="' + SK + '"/>');
-  /* wajah */
   const dy = -J.hp * .25 * k, ey = hy0 + .12 * r + dy;
   const exA = hx + A.lerp(-7, 3.5, turn) * k, exB = hx + A.lerp(7, 10.5, turn) * k;
   const lk = st.look || [0, 0], blink = ((t + idx * 1.3) % 4.6) > 4.48 ? .1 : 1;
@@ -167,7 +154,6 @@ function drawChar(c, st, J, t, idx) {
   else if (m.mo > .12) out.push('<ellipse cx="' + f(mx) + '" cy="' + f(my + 1.5 * k) + '" rx="' + f(rw * (1 - .3 * m.mo) * (1 + .3 * Math.max(0, m.sm))) + '" ry="' + f((.6 + 3.2 * m.mo) * k) + '" fill="' + SK + '" stroke="#FFFFFF" stroke-width="' + f(1.8 * k) + '"/>');
   else out.push('<path d="M' + f(mx - rw) + ' ' + f(my) + 'Q' + f(mx) + ' ' + f(my + m.sm * 5.5 * k) + ' ' + f(mx + rw) + ' ' + f(my) + '" fill="none" stroke="#FFFFFF" stroke-width="' + f(2 * k) + '" stroke-linecap="round"/>');
   if (m.sw > .02) { const w = ((t * .45) + idx * .31) % 1, sx = hx + 14.5 * k, sy = hy0 - 10 * k + w * 14 * k; out.push('<path d="M' + f(sx) + ' ' + f(sy) + 'Q' + f(sx + 3 * k) + ' ' + f(sy + 5 * k) + ' ' + f(sx) + ' ' + f(sy + 8 * k) + 'Q' + f(sx - 3 * k) + ' ' + f(sy + 5 * k) + ' ' + f(sx) + ' ' + f(sy) + 'Z" fill="#BFE6FF" opacity="' + f(m.sw * Math.sin(w * Math.PI)) + '"/>'); }
-  /* di atas wajah: rambut depan, penutup kepala, kacamata */
   if (hs === 'short') out.push(cap(hcol, R, -.45, -.95));
   if (hs === 'crop') out.push(cap(hcol, R, -.58, -.98));
   if (hs === 'long' || hs === 'ponytail') out.push(cap(hcol, R, -.45, -.9));
@@ -184,7 +170,6 @@ function drawChar(c, st, J, t, idx) {
   return out.join('');
 }
 
-/* ---------- rakit SVG ---------- */
 const meteorDefs = met ? '<linearGradient id="tr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-306" y2="-180"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FF7A4C" stop-opacity="0"/></linearGradient>' : '';
 const cast = (SCENE.cast || []).map(sp => A.makeChar(sp));
 cast.forEach(c => { c.sc = 1 / (1 + c.spec.z * .18); A.prepTrack(c, (SCENE.tracks || {})[c.id]); });
@@ -215,7 +200,6 @@ function camAt(t) {
 
 window.renderFrame = function (t) {
   const sty = A.story(SCENE.beats || [{ t: 0, mood: 'calm', i: .2 }], dur, t), prog = A.smooth(sty.prog);
-  /* lingkungan */
   if (metG) {
     const mx = met.x + W * .035 * prog, my = met.y + H * .05 * prog, sc = S * (1 + .35 * prog + .05 * Math.sin(t * 6));
     metG.setAttribute('transform', 'translate(' + f(mx) + ' ' + f(my) + ') scale(' + sc.toFixed(3) + ')');
@@ -229,11 +213,9 @@ window.renderFrame = function (t) {
     const show = Math.floor(ashEls.length * (.25 + .75 * sty.k));
     ashEls.forEach((a, i) => { const s = ashSeed[i]; a.setAttribute('cx', f(s.x + Math.sin(t * .8 + s.p) * H * .012)); a.setAttribute('cy', f(((t * s.s * H * .055 + s.p * H * .1) % (H + 20)) - 10)); a.setAttribute('opacity', i < show ? '.85' : '0'); });
   }
-  /* kamera */
   const cm = camAt(t), push = ((SCENE.camera && SCENE.camera.push) || 0) * prog, zoom = cm.zoom * (1 + push);
   const shk = fx.shake ? H * .0018 * sty.k * sty.k * (SCENE.camera && SCENE.camera.shake !== undefined ? SCENE.camera.shake : 1) : 0, cy = H * .55;
   world.setAttribute('transform', 'translate(' + f(W / 2 + Math.sin(t * 31) * shk) + ' ' + f(cy + Math.sin(t * 27) * shk) + ') scale(' + zoom.toFixed(4) + ') translate(' + f(-cm.x * W) + ' ' + f(-cy) + ')');
-  /* karakter */
   cast.forEach((c, i) => {
     const st = A.stateAt(c, t, sty.m), J = A.solve(c, st.pose), sc = S * c.sc;
     const px = st.xn * W + st.jit * sc, py = feet0 - c.spec.z * H * .032;

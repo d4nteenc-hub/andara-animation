@@ -1,9 +1,3 @@
-/* ANDARA ENGINE - dipakai SAMA PERSIS oleh renderer 2D dan 3D.
- * Isi: tubuh (6 tipe), rangka gerak (FK), aksi, mood, timeline per karakter, palet waktu (tod), auto-cast.
- * Tidak menyentuh DOM. Semua fungsi murni terhadap t (detik), jadi render video selalu persis sama.
- *
- * Satuan karakter: pria dewasa tingginya ~224 unit. Sumbu: x kanan-layar, y ATAS, z ke arah kamera.
- */
 (function (root) {
 'use strict';
 const A = root.Andara = {};
@@ -12,23 +6,20 @@ A.clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 A.lerp = (a, b, w) => a + (b - a) * w;
 A.smooth = x => x * x * (3 - 2 * x);
 A.rng = function (seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-A.YAW = 75 * D2R;                          // sudut putar badan di profil (3/4 view) - sama di 2D dan 3D
-A.view = { w: 640 };                       // lebar dunia dalam satuan karakter; diisi renderer
+A.YAW = 75 * D2R;
+A.view = { w: 640 };
 
-/* ---------- warna ---------- */
 A.hex = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join(''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
 A.mix = (a, b, w) => { const x = A.hex(a), y = A.hex(b); return '#' + [0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * w).toString(16).padStart(2, '0')).join(''); };
 A.light = (c, w) => A.mix(c, '#FFFFFF', w);
 A.dark = (c, w) => A.mix(c, '#000000', w);
 A.SKIN = '#0F0F13';
-/* baju: warna sedang-terang supaya kontras dengan kulit hitam. Jangan pakai hampir-hitam. */
 A.COLORS = ['#E4572E', '#2A9D8F', '#E9C46A', '#4EA8DE', '#9B5DE5', '#8AB17D', '#F28CB1', '#355C9A', '#E6C79C', '#7AD6B0',
             '#B5523B', '#B8A1E3', '#F6E27F', '#D64550', '#3FA34D', '#F4A261', '#F1F1F1', '#9AA3AD', '#C9743A', '#5BC0BE'];
 A.BOTTOMS = ['#5A6B8C', '#B8A27A', '#355C9A', '#6E7F5A', '#7C7F88', '#8C4A3A', '#5C4A7A', '#3E6B73', '#A8998A'];
 A.HAIR_YOUNG = ['#6B4A2F', '#8A5A2B', '#B08A57', '#C98A3A', '#7A5230', '#A5A5A5'];
 A.HAIR_ELDER = ['#D8D8D8', '#BDBDBD', '#EDEDED'];
 
-/* ---------- tubuh ---------- */
 A.BODIES = {
   man:     { leg: 1,   torso: 1,   head: 1,    shoulder: 1,   hip: 1,    limb: 1,    arm: 1,    stoop: 0 },
   woman:   { leg: 1,   torso: .93, head: .93,  shoulder: .8,  hip: 1.05, limb: .88,  arm: .9,   stoop: 0 },
@@ -41,7 +32,6 @@ A.ALIAS = { pria: 'man', cowok: 'man', bapak: 'man', ayah: 'man', dad: 'man', ma
   anak_cowok: 'boy', anak_laki: 'boy', anak_cewek: 'girl', anak_perempuan: 'girl', kakek: 'elder_m', nenek: 'elder_f', grandpa: 'elder_m', grandma: 'elder_f' };
 A.BUILDS = { slim: .86, avg: 1, stocky: 1.24 };
 
-/* default per tipe, jadi spec malas pun tetap terlihat benar */
 const TYPE_DEF = {
   man:     { hair: { style: 'short' },  top: { style: 'tee' },  bottom: { style: 'pants' } },
   woman:   { hair: { style: 'long' },   top: { style: 'long' }, bottom: { style: 'pants' }, lashes: true },
@@ -81,14 +71,10 @@ A.makeChar = function (spec) {
   return c;
 };
 
-/* ---------- rangka gerak (forward kinematics) ----------
- * st: turn(0 depan..1 profil), lean, tA,tB (paha), sA,sB (betis), uA,uB (lengan atas), fA,fB (lengan bawah) dalam derajat,
- *     0 = lurus ke bawah, + = ke kanan-layar. hr (miring kepala), hp (dongak +), lift, slump.
- * A = sisi kiri-layar saat tampak depan, B = kanan-layar. Di profil (menghadap kanan) B = sisi dekat kamera. */
 A.solve = function (c, st) {
   const yaw = st.turn * A.YAW, sy = Math.sin(yaw), cy = Math.cos(yaw);
   const J = { yaw, sy, cy, c, turn: st.turn };
-  J.ew = (w, d) => Math.sqrt(w * cy * w * cy + d * sy * d * sy);       // setengah lebar di layar (elips depan-profil)
+  J.ew = (w, d) => Math.sqrt(w * cy * w * cy + d * sy * d * sy);
   const L = { A: -1, B: 1 }, leg = {};
   for (const k of ['A', 'B']) {
     const l = L[k], a1 = st['t' + k] * D2R, a2 = st['s' + k] * D2R;
@@ -96,7 +82,7 @@ A.solve = function (c, st) {
     const kx = hx + c.Lt * Math.sin(a1), ky = -c.Lt * Math.cos(a1);
     leg[k] = { hx, hz, kx, ky, ax: kx + c.Ls * Math.sin(a2), ay: ky - c.Ls * Math.cos(a2) };
   }
-  const hipY = -(Math.min(leg.A.ay, leg.B.ay) - c.footH) + (st.lift || 0);   // kaki terendah selalu menapak
+  const hipY = -(Math.min(leg.A.ay, leg.B.ay) - c.footH) + (st.lift || 0);
   J.hipY = hipY;
   for (const k of ['A', 'B']) {
     const g = leg[k];
@@ -124,7 +110,6 @@ A.solve = function (c, st) {
   return J;
 };
 
-/* ---------- aksi: (t, char, opsi) -> pose lengkap ---------- */
 const Z = () => ({ turn: 0, lean: 0, tA: 0, tB: 0, sA: 0, sB: 0, uA: -7, uB: 7, fA: -3, fB: 3, hr: 0, hp: 0, lift: 0 });
 const S = Math.sin, PI = Math.PI;
 A.ACTIONS = {
@@ -178,8 +163,6 @@ A.ACTIONS = {
 };
 A.ACTION_NAMES = Object.keys(A.ACTIONS);
 
-/* ---------- mood (ekspresi). eye: ukuran mata, bs: kemiringan alis (+ sisi dalam naik), bl: alis naik,
- * mo: mulut terbuka, sm: senyum(+)/cemberut(-), sw: keringat, tr: gemetar, sl: lesu/menunduk ---------- */
 A.MOODS = {
   calm:     { eye: 0,   bs: 0,    bl: 0,   mo: 0,  sm: .15,  sw: 0, tr: 0, sl: 0 },
   happy:    { eye: .15, bs: -.15, bl: .25, mo: .15, sm: 1,   sw: 0, tr: 0, sl: 0 },
@@ -196,7 +179,6 @@ A.MOODS = {
 };
 A.mixMood = (a, b, w) => { const o = {}; for (const k in a) o[k] = A.lerp(a[k], b[k], w); return o; };
 
-/* ---------- beats global dari audio (opsional): mood + intensitas keseluruhan ---------- */
 A.story = function (beats, duration, t) {
   let idx = 0; for (let j = 0; j < beats.length; j++) if (beats[j].t <= t) idx = j;
   const cur = beats[idx], prev = beats[Math.max(0, idx - 1)];
@@ -205,9 +187,6 @@ A.story = function (beats, duration, t) {
   return { m, k: A.lerp(prev.i, cur.i, w), prog: A.clamp(t / duration, 0, 1), mood: cur.mood };
 };
 
-/* ---------- timeline per karakter ----------
- * keys: [{ t, act, mood, x, to, dur, face, turn, angle, look:[lx,ly], freq }]
- * x/to = posisi horizontal ternormalisasi (0 kiri .. 1 kanan). mood 'beats' = ikut beats audio. */
 const SPEED = { walk: .085, run: .22 };
 A.prepTrack = function (c, keys) {
   const ks = (keys && keys.length ? keys : [{ t: 0, act: 'idle' }]).map(k => Object.assign({}, k)).sort((a, b) => a.t - b.t);
@@ -246,7 +225,6 @@ A.stateAt = function (c, t, bm) {
            jit: Math.sin(t * 45 + c.u * 7) * .6 * m.tr, moving: cur.dur > 0 && mv < 1 };
 };
 
-/* ---------- palet waktu / suasana ---------- */
 A.TOD = {
   dusk: { dark: false, sky: [[0, '#0C0E2E'], [.30, '#2A2358'], [.52, '#6B3A72'], [.72, '#C5545C'], [.88, '#F18B55'], [1, '#FFBC73']],
           far: '#8A4A76', mid: '#4C2A5B', near: '#1B1230', win: .55, street: ['#4A2A47', '#120B1C'], side: '#2E1E3D', haze: '#FFB071', glow: '#FF9A5C',
@@ -262,7 +240,6 @@ A.TOD = {
           stars: 0, glowK: 0, cloudDark: '#6F7885', cloudWarm: '#C7CED6', fog: 0xB7BEC6, ground: 0x3A4048, lane: '#D9D9C0', light: { kind: 'none', x: .5, y: .2 } }
 };
 
-/* ---------- auto-cast: orang-orang yang SELALU beda (tipe, baju, celana, rambut, penutup kepala, aksesori) ---------- */
 A.autoCast = function (n, seed, opts) {
   opts = opts || {}; const r = A.rng(seed || 1), pick = a => a[Math.floor(r() * a.length)], chance = p => r() < p;
   const types = opts.types || ['man', 'woman', 'boy', 'girl', 'elder_m', 'elder_f'];
