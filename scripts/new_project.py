@@ -1,21 +1,15 @@
-#!/usr/bin/env python3
-"""Create an Andara project folder (engine + renderer + director scene.js + index.html [+ three.js]).
-
-  python new_project.py --mode 2d --out /mnt/user-data/outputs/<name>-2d
-  python new_project.py --mode 3d --out /mnt/user-data/outputs/<name>-3d
-
-Only scene.js is meant to be edited. engine.js and render2d.js/render3d.js are the locked style.
-"""
-import argparse, shutil, sys
+import argparse
+import shutil
 from pathlib import Path
 
-ap = argparse.ArgumentParser()
+ap = argparse.ArgumentParser(description="Create an Andara project folder. Only scene.js is edited per video.")
 ap.add_argument("--mode", choices=["2d", "3d"], required=True)
 ap.add_argument("--out", required=True)
 a = ap.parse_args()
 
 skill = Path(__file__).resolve().parent.parent
-out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+out = Path(a.out)
+out.mkdir(parents=True, exist_ok=True)
 for f in ("engine.js", f"render{a.mode}.js"):
     shutil.copy(skill / "assets" / "engine" / f, out / f)
 shutil.copy(skill / "assets" / "project" / "scene.js", out / "scene.js")

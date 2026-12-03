@@ -1,22 +1,12 @@
-#!/usr/bin/env python3
-"""Render an Andara project (index.html + scene.js) into an MP4, frame by frame, with the voice-over muxed in.
-
-Why frame by frame: the scene clock is ours (window.renderFrame(t)), so every frame is exact and the video is
-smooth no matter how slow the machine is. Live recording would stutter on a heavy 3D scene.
-
-Usage
-  python render_video.py PROJECT/index.html OUT.mp4 --audio narasi.mp3
-  python render_video.py PROJECT/index.html OUT.mp4 --audio narasi.mp3 --width 720 --height 1280   # vertical 9:16
-  options: --fps 30  --duration SECONDS (default: CONFIG.duration read from the page, else audio length)
-
-Long videos take minutes: run it in the background and poll the log (see references/build-and-render.md).
-"""
-import argparse, json, subprocess, sys
+import argparse
+import subprocess
+import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-ap = argparse.ArgumentParser()
-ap.add_argument("input"); ap.add_argument("output")
+ap = argparse.ArgumentParser(description="Render an Andara project (index.html + scene.js) to MP4 frame by frame, with the voice-over muxed in.")
+ap.add_argument("input")
+ap.add_argument("output")
 ap.add_argument("--audio", default=None)
 ap.add_argument("--fps", type=int, default=30)
 ap.add_argument("--width", type=int, default=1280)
@@ -57,12 +47,12 @@ try:
         cmd += ["-t", f"{dur:.3f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "medium", "-movflags", "+faststart", a.output]
         enc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
-        SET_T = """t => {
+        set_t = """t => {
           document.getAnimations().forEach(x => { x.pause(); x.currentTime = t * 1000; });
           if (window.renderFrame) window.renderFrame(t);
         }"""
         for i in range(n):
-            pg.evaluate(SET_T, i / a.fps)
+            pg.evaluate(set_t, i / a.fps)
             enc.stdin.write(pg.screenshot(type="jpeg", quality=a.quality))
             if (i + 1) % 30 == 0 or i + 1 == n:
                 print(f"  {i + 1}/{n}", flush=True)

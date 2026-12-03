@@ -1,27 +1,13 @@
-#!/usr/bin/env python3
-"""Read the voice-over audio and put its timing into scene.js (duration + global mood beats) and into timing.json
-(per-sentence start/end times, so character actions can be placed exactly where the narrator says them).
+import argparse
+import json
+import re
+import subprocess
+import sys
 
-  python audio_timing.py narasi.mp3 --script script.txt --beats beats.json --inject PROJECT/scene.js --out PROJECT/timing.json
-
---script  the plain narration text (ElevenLabs [tags] are ignored). Sentences are spread over the spoken part in proportion
-          to their length, then snapped to real pauses in the audio. Result: "sentences": [{text, start, end}].
---beats   optional global mood plan (see below). Without it a default 4-beat arc is used.
-
-beats.json  = the story split into beats, in order. Each beat: {"mood": "...", "i": 0..1, "text": "narration words of that beat"}
-  mood: calm | alert | fear | shock | grim | humor      i: overall intensity of the beat (0 quiet .. 1 climax)
-Beat start times are spread over the spoken part in proportion to word count, then snapped to the nearest real pause
-in the audio (within 1.2 s), so mood changes land on sentence boundaries.
-
-Without --beats a default 4-beat arc (calm, alert, fear, shock) is used.
-Prints the timing as JSON. With --inject it also rewrites CONFIG.duration and CONFIG.beats in scene.js.
-"""
-import argparse, json, re, subprocess, sys
-
-ap = argparse.ArgumentParser()
+ap = argparse.ArgumentParser(description="Read the voice-over timing: per-sentence start/end (timing.json) and duration + mood beats injected into scene.js.")
 ap.add_argument("audio")
-ap.add_argument("--beats", default=None)
-ap.add_argument("--inject", default=None, help="path to scene.js to update")
+ap.add_argument("--beats", default=None, help="beats.json: [{mood, i, text}] in story order")
+ap.add_argument("--inject", default=None, help="path to scene.js to update (duration and beats)")
 ap.add_argument("--tail", type=float, default=1.5, help="seconds of picture after the voice ends")
 ap.add_argument("--script", default=None, help="plain narration text file, for per-sentence timing")
 ap.add_argument("--out", default=None, help="write the timing JSON to this file")
@@ -70,17 +56,22 @@ for idx, b in enumerate(beats):
 sentences = []
 if a.script:
     raw = re.sub(r"\[[^\]]*\]", " ", open(a.script, encoding="utf-8").read())
-    sents = [x.strip() for x in re.split(r"(?<=[.!?\u2026])\s+", re.sub(r"\s+", " ", raw).strip()) if x.strip()]
+    sents = [x.strip() for x in re.split(r"(?<=[.!?…])\s+", re.sub(r"\s+", " ", raw).strip()) if x.strip()]
     if sents:
         lens = [max(1, len(re.sub(r"\W", "", x))) for x in sents]
-        tot_l = float(sum(lens)); span = speech_end - speech_start
-        win = max(.7, .4 * span / len(sents)); used = set(); cum = 0.0; starts = [speech_start]
+        tot_l = float(sum(lens))
+        span = speech_end - speech_start
+        win = max(.7, .4 * span / len(sents))
+        used = set()
+        cum = 0.0
+        starts = [speech_start]
         for i in range(1, len(sents)):
             cum += lens[i - 1]
             t = speech_start + cum / tot_l * span
             near = [m for m in inner if abs(m - t) <= win and m not in used]
             if near:
-                t = min(near, key=lambda m: abs(m - t)); used.add(t)
+                t = min(near, key=lambda m: abs(m - t))
+                used.add(t)
             starts.append(max(t, starts[-1] + .4))
         for i, x in enumerate(sents):
             e = starts[i + 1] if i + 1 < len(sents) else speech_end
@@ -96,9 +87,9 @@ if a.out:
 if a.inject:
     s = open(a.inject, encoding="utf-8").read()
     arr = "[\n" + ",\n".join("    { t: %s, mood: '%s', i: %s }" % (b["t"], b["mood"], b["i"]) for b in out) + "\n  ]"
-    s, n1 = re.subn(r"/\*DUR\*/.*?/\*ENDDUR\*/", lambda m: f"/*DUR*/{total}/*ENDDUR*/", s, flags=re.S)
-    s, n2 = re.subn(r"/\*BEATS\*/.*?/\*ENDBEATS\*/", lambda m: "/*BEATS*/" + arr + "/*ENDBEATS*/", s, flags=re.S)
+    s, n1 = re.subn(r"\bduration\s*:\s*[\d.]+", f"duration: {total}", s, count=1)
+    s, n2 = re.subn(r"\bbeats\s*:\s*\[[^\]]*\]", lambda m: "beats: " + arr, s, count=1)
     if not (n1 and n2):
-        sys.exit("markers /*DUR*/ and /*BEATS*/ not found in " + a.inject)
+        sys.exit("duration: and beats: [...] not found in " + a.inject)
     open(a.inject, "w", encoding="utf-8").write(s)
     print("injected into", a.inject, file=sys.stderr)
