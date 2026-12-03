@@ -1,31 +1,26 @@
-# Style guide (what is locked)
+# Style guide
 
-The look is fixed in `assets/engine/`. This guide tells you what that look is, so you can judge results and describe them, and so you
-never reinvent them.
+The look lives in `assets/engine/`. This describes it so results can be judged.
 
 ## Locked
-- **People**: see `characters.md`. Black skin, white face, colored clothes, slim stickman proportions, no kawaii or chubby shapes, no gore.
-- **Sky (one look per time of day, defined in `Andara.TOD`)**: a smooth gradient with many stops, long streak clouds with a thin warm
-  underline, one light source (sun, moon or a threat) with a soft glow, stars when dark, a layered city with haze between layers, and a
-  vignette. Never flat bands, never a hand-drawn different sky.
-  - `dusk`: deep navy to violet to rose to orange horizon.
-  - `day`: blue to pale blue with bright white streaks.
-  - `night`: near-black navy with a blue moon glow and a soft halo behind people so black skin stays readable.
+- **People**: see `characters.md`. Slim stickman proportions, no kawaii or chubby shapes.
+- **Sky** (`Andara.TOD`): smooth many-stop gradient, long streak clouds with a thin warm underline, one light source with a soft
+  glow, stars when dark, layered city with haze, vignette. No flat bands, no hand-made skies.
+  - `dusk`: navy to violet to rose to orange horizon.
+  - `day`: blue to pale blue, bright white streaks.
+  - `night`: near-black navy, blue moon glow, soft halo behind people so black skin stays readable.
   - `overcast`: soft gray, no sun.
-- **City**: three procedural layers (far hazy, mid, near with lit windows), a low corridor in the middle, street with a dashed lane line.
-- **Motion**: everything is a function of time `t` (breathing, trembling, camera shake, drifting clouds, ash). No random motion at render time.
-- **Camera**: slow push-in over the video, shake only when the global intensity is high.
+- **City**: three layers (far hazy, mid, near with lit windows), low middle corridor, street with a dashed lane line.
+- **Motion**: everything is a function of time `t`; nothing random at render time.
+- **Camera**: slow push-in, shake only at high intensity.
 
-## Parity (2D and 3D are equally good)
-2D is flat shapes with gradients and no fake depth. 3D has real volume, toon shading and a camera with depth. Both read the same spec,
-the same skeleton, the same palettes and the same timeline, so the same `scene.js` works in both. Before delivering, compare one frame of
-each: same sky mood, same city density, same people, same readability. If one is weaker, fix that renderer, not the story.
+## 2D and 3D
+2D: flat shapes with gradients. 3D: volume, toon shading, camera depth. Both read the same `scene.js`. Compare one frame of each
+before delivering (sky, city density, people, readability) and fix the weaker renderer, not the story.
 
-## Free (you decide per video, in scene.js only)
-Cast, outfits, actions, moods, timing, positions, camera keys, time of day, `env.type` (`city` or `studio`), light position, ash, a meteor
-or other glowing threat, depth rows, and the story itself.
+## Free per video (in scene.js)
+Cast, outfits, actions, moods, timing, positions, camera, time of day, `city` or `studio`, light, ash, meteor, depth rows.
 
-## Extending the style
-If a story needs something the engine cannot draw (an interior room, sitting people, a vehicle), do not improvise inside scene.js.
-Tell the user, offer the closest supported alternative, and only extend the renderers when the user agrees. Any extension must follow the
-rules above and be added to both 2D and 3D.
+## Beyond the engine
+Interiors, sitting, vehicles and the like are not drawable yet. Tell the user and offer the closest option. Extend the renderers
+only if the user agrees, in both 2D and 3D, following the rules above.

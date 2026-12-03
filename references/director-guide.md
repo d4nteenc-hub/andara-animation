@@ -1,26 +1,35 @@
-# Director guide: writing scene.js
+# Director guide: scene.js
 
-`scene.js` is the only file you edit per video. Start from the template created by `new_project.py` and read its comments.
+Keep the template's shape: `window.SCENE = { ... }; Andara.start(SCENE);`.
 
-## Fill it from the audio
-`timing.json` (from `audio_timing.py`) gives `sentences: [{ text, start, end }]`. Place track keys where the narrator says things.
-- A person starts `talk` at the start of the sentence the narrator voices for them, then returns to `idle` (or another action) after it.
-- Reactions go at the sentence that causes them (`alert`, `surprise`, `fear` with `look` toward the cause).
-- Movement: `walk` with `x` and `to`; leave enough `dur` implicit (speed is automatic) or set `dur` to arrive exactly at a sentence end.
-- Mood changes follow the emotional arc of the script. Humor and serious moments use different moods, never a mismatch (no cheerful faces
-  in a disaster unless the story is deliberately dark comedy and the user asked for it).
-- `duration` and `beats` are injected by `audio_timing.py`. Do not edit those two spots by hand.
+## Fields
+- `duration`, `beats`: written by `audio_timing.py --inject`, which looks for the first `duration:` and `beats: [...]`. Leave
+  them as they are.
+- `beats`: `[{ t, mood, i }]`, the global mood. People with `mood: 'beats'` follow it; shake and fx use `i` (0 to 1).
+- `env`: `{ type, tod, seed, clouds, ash, light }`. `tod`: `dusk`, `day`, `night`, `overcast` (sky is locked per tod).
+  `type`: `city` or `studio` (plain). `ash: true`: falling ash. `light: { kind: 'sun' | 'moon' | 'none', x, y }`.
+  `seed`: changes the city.
+- `fx`: `{ shake, vignette, meteor }`. `meteor: { x: .2, y: .19 }`: glowing threat in the sky, in screen fractions.
+- `camera`: `{ push, keys, shake }`. `keys: [{ t, x, zoom }]`, `x` 0 to 1. `push`: slow zoom over the video (.03 to .06).
+  `shake`: multiplier.
+- `cast`: people, see `characters.md`.
+- `tracks`: per person id, keys `{ t, act, mood, x, to, dur, face, turn, angle, look }`. Actions and moods: `characters.md`.
+  `x`, `to`: 0 left to 1 right. `face`: 1 right, -1 left (walking sets it).
+
+## Timing from the audio
+`timing.json` has `sentences: [{ text, start, end }]`. Put keys where the narrator says things.
+- `talk` from the start of the sentence the narrator voices for that person, then back to `idle` or another action.
+- Reactions on the sentence that causes them (`alert`, `surprise`, `fear`, with `look` toward the cause).
+- `walk` with `x` and `to`; speed is automatic, or set `dur` to arrive at a sentence end.
+- Moods follow the story. No cheerful faces in a disaster unless the user asked for dark comedy.
 
 ## Composition
-- Main characters at `z: 0`, spaced across x between .12 and .88; background people at `z: 1-3`. Keep the face of the speaker readable
-  (not hidden behind another person).
-- Use `camera.keys` to move toward the person who matters: `{ t, x: .3, zoom: 1.25 }`. Keep `push` small (.03-.06).
-- Use `env.tod` to match the story (night scenes at `night`, morning at `day`, emotional or dramatic at `dusk`).
-- A threat or glowing event: `fx.meteor` (position as fractions of the screen) with `fx.shake`; the global `beats.i` drives its intensity.
+- Main characters at `z: 0`, x between .12 and .88; background people at `z: 1-3`. Keep the speaker's face visible.
+- `camera.keys` toward the person who matters, for example `{ t, x: .3, zoom: 1.25 }`.
+- `tod` fits the story: `night` for night, `day` for morning, `dusk` for drama.
+- Unique `id`s; every track refers to an existing id.
 
-## Casting
-Follow `characters.md`. For more than three people, mix hand-written main cast with `Andara.autoCast(n, seed, { z: [1,2,3] })` for the crowd.
-Make sure `id`s are unique and every track key refers to an existing id.
-
-## Check before the full render
-Render a short test and look at frames: people distinct, nobody cut off, sky correct, the actions sit on the right words, no `PAGE ERROR`.
+## Long videos (5 minutes and more)
+One environment per video, so movement carries it: a key on almost every sentence, a camera key every 10 to 20 seconds,
+changing focus between people, people walking across, moods following the story. Write a long `scene.js` in parts if needed and
+run `node --check scene.js`.

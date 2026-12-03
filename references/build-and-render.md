@@ -1,41 +1,49 @@
-# Build and render (step 3, runs as soon as the audio arrives)
+# Build and render
 
-Paths: `S` = this skill's folder, `P` = project folder under `/mnt/user-data/outputs/<name>-2d` or `<name>-3d`.
+`S` = this skill's folder, `P` = project folder `/mnt/user-data/outputs/<name>-2d` or `<name>-3d` (both: two folders).
 
 ## 1. Project and timing
 ```bash
-python3 $S/scripts/new_project.py --mode 3d --out $P            # or --mode 2d (both: run twice with two folders)
+python3 $S/scripts/new_project.py --mode 3d --out $P
 cp /mnt/user-data/uploads/<audio> $P/narasi.mp3
+cp script_plain.txt $P/script_plain.txt
 python3 $S/scripts/audio_timing.py $P/narasi.mp3 --script $P/script_plain.txt --inject $P/scene.js --out $P/timing.json
 ```
-`--beats beats.json` is optional (global mood plan, see the script of audio_timing.py). Read `timing.json`, then edit `$P/scene.js`
-following `director-guide.md`.
+Then write `$P/scene.js` with `director-guide.md`.
 
-## 2. Look before the long render
+`--beats beats.json` (recommended for long videos): `[{ "mood": "calm", "i": 0.2, "text": "narration of that beat" }]` in story
+order. `mood`: calm, alert, fear, shock, grim, humor. `i`: 0 to 1. Without it: calm, alert, fear, shock.
+
+## 2. Test
 ```bash
 python3 $S/scripts/render_video.py $P/index.html /tmp/test.mp4 --audio $P/narasi.mp3 --duration 3 --fps 6 --width 640 --height 360
-ffmpeg -y -ss 1.5 -i /tmp/test.mp4 -frames:v 1 /tmp/test.png      # then view it; check several moments, not only one
+ffmpeg -y -ss 1.5 -i /tmp/test.mp4 -frames:v 1 /tmp/test.png
 ```
-Fix what is wrong. `PAGE ERROR` in the output means scene.js threw an error: read it and fix it.
+Look at several moments: people distinct, nobody cut off, right sky, actions on the right words. `PAGE ERROR` means scene.js
+threw an error.
 
-## 3. Full render (background, calls are limited to 300 s)
-Default size 1280x720; vertical: `--width 720 --height 1280`. Use `--fps 24` for long videos.
-```bash
-cd $P && nohup python3 $S/scripts/render_video.py $P/index.html $P/<name>.mp4 --audio $P/narasi.mp3 > render.log 2>&1 &
-sleep 240; tail -2 render.log        # repeat until it prints "done:"
-```
-Estimate the total time from the test (seconds per frame x total frames) and tell the user. One CPU, so no parallel workers.
+## 3. Time estimate
+Seconds per frame from a short render at full size, times video seconds × fps. Tell the user in one line. Over 3 minutes use
+`--fps 24`; 10 to 20 minute videos take hours.
 
-## 4. The JS file and delivery
+## 4. Full render
+1280x720 by default; 9:16 is `--width 720 --height 1280`. Run in the background (calls stop at 300 s):
 ```bash
-python3 $S/scripts/bundle.py $P $P/<name>.js          # one self-contained JS file
+cd $P && nohup python3 $S/scripts/render_video.py $P/index.html $P/<name>.mp4 --audio $P/narasi.mp3 --fps 24 > render.log 2>&1 &
+sleep 240; tail -2 render.log
 ```
-The JS runs from any page with `<script src="<name>.js"></script>` (it builds its own stage; 3D loads three.js from the CDN if missing).
-Copy the final files to `/mnt/user-data/outputs/` and `present_files`: the MP4 first, the JS second. For both dimensions, name them
-`<name>-2d.mp4`, `<name>-2d.js`, `<name>-3d.mp4`, `<name>-3d.js`.
+Repeat `sleep 240; tail -2 render.log` until "done:". No parallel renders.
+
+## 5. JS and delivery
+```bash
+python3 $S/scripts/bundle.py $P $P/<name>.js
+```
+Self-contained; works with `<script src="<name>.js"></script>` (3D loads three.js from the CDN when missing). Copy the MP4 and
+JS to `/mnt/user-data/outputs/` and deliver.
 
 ## Troubleshooting
-- Wait timeout on `__READY__`: scene.js has a syntax error; run `node --check scene.js`.
-- Black frames in 3D: look at `PAGE ERROR` in the log.
-- Audio longer than video: `duration` was not injected; rerun `audio_timing.py --inject`.
-- No audio but the user wants a build: render silent with `--duration N`.
+- Timeout on `__READY__`: syntax error, run `node --check scene.js`.
+- Black 3D frames: read `PAGE ERROR`.
+- Audio longer than video, or "not found" from `audio_timing.py`: put `duration:` and `beats: [...]` back at the top of
+  `window.SCENE` and rerun `--inject`.
+- No audio: render silent with `--duration N`.

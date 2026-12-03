@@ -1,39 +1,44 @@
-# Script first (mandatory first step)
+# Script
 
-The voice-over script comes before everything else, because the audio decides the timing of every action in the animation.
+The audio decides the timing of every action, so the script comes first.
 
-## Genre and tone come from the user
-Use the genre, mood and style the user asked for (comedy, drama, what-if, daily life, educational, horror-lite, anything). If they gave
-none, use warm, clear storytelling. Do not impose a tone of your own. Keep it kid-safe (no gore, no graphic harm).
+## Story and tone
+Use the user's story and genre with the mood they asked for. "Terserah kamu": pick a story that fits the genre. Kid-safe.
 
-## Narrator style
-The narrator tells the story and also speaks for the characters ("terus dia bilang: ..." with a changed delivery). Characters do not get
-full dialogue lines of their own and the animation has no lip-sync, so keep character lines short and inside the narration.
+The narrator tells the story and speaks for the characters ("terus dia bilang: ..." with a changed delivery). No lip-sync, so
+character lines stay short and inside the narration.
 
-## Shape and length
-Hook, setup, development, turning point, ending (adapt to the genre). Default about 60-90 seconds, roughly 2.5 words per second,
-unless the user gives a length. Write numbers and abbreviations the way they should be spoken.
+Shape: hook, setup, development, turning point, ending. Write numbers and abbreviations as they are spoken.
+5 minutes and more: several episodes, each with its own hook and turning point, plus one arc across the whole video. More
+characters, twists and callbacks, no repetition or filler.
 
-## Format (the user's explicit wishes)
-- **No gaps in the text**: one continuous block. No blank lines, no line breaks, no bullets, no headings inside the script.
-  Sentences are separated by a single space only.
-- No "[pause]"-style tags and no "..." filler to fake gaps.
-- Show the script in one fenced code block so it is easy to copy on a phone.
+## Length
+About 950 spoken characters per minute (spaces included, tags excluded).
 
-## Two versions, the user picks one
-Write the story once, then give only the chosen version.
+| Durasi | `--minutes` | Spoken characters | Free ElevenLabs (10,000) |
+|---|---|---|---|
+| Pendek | 1.5 | about 1,400 | fits |
+| Sedang | 5 | about 4,750 | fits |
+| Panjang | 10 | about 9,000–9,500 | fits, total with tags 9,000–9,900 |
+| Sangat panjang | 20 | about 19,000 | no: TTS lain or two parts |
+| N menit | N | N × 950 | if the total stays under the limit |
 
-**ElevenLabs version** (Eleven v3 / v4 read bracketed audio tags as acting directions, not as words):
-- Put tags inline at the start of the sentence or phrase they affect, in English even if the story is Indonesian.
-- Use them sparingly: roughly one tag per one to three sentences, never more than two stacked.
-- Documented tags: emotions [calm] [nervous] [worried] [excited] [frustrated] [sorrowful] [curious] [crying]; delivery [whispers] [shouts];
-  reactions [sighs] [gasps] [gulps] [laughs] [clears throat]; cognitive [hesitates] [stammers] [resigned tone]; sound effects [explosion]
-  [gunshot] [clapping]. Tags are free-form natural language, so close variants can work too; stick to this list when unsure.
-  v3/v4 do not support SSML.
-- Match tags to the story's emotional arc. Tags change the audio length, so timing is always read from the real audio later.
+```bash
+python3 $S/scripts/script_check.py script.txt --minutes 10 --limit 10000 --plain-out script_plain.txt
+```
+`--limit` only for ElevenLabs. The check fails on a length off by more than 10%, a total over the limit, or line breaks.
+`--plain-out` writes `script_plain.txt` (no tags) for `audio_timing.py`.
+Two parts: two code blocks, each checked on its own, split at a natural break.
 
-**Plain version**: the same words with no tags. Emotion comes from punctuation and word choice.
+## Format
+One continuous block: no blank lines, line breaks, bullets or headings, sentences separated by one space. No "[pause]" tags and
+no "..." filler. Shown in one code block.
 
-## After the script
-Keep `script_plain.txt` (the same text without any [tags]) in the working folder; `audio_timing.py --script` uses it to time each
-sentence. Ask the user to send the audio file (mp3, wav or m4a). Do not build anything until the audio arrives.
+## Voice versions
+**ElevenLabs + tag**: Eleven v3/v4 read bracketed tags as acting directions; they cost characters.
+- Tags in English, at the start of the phrase they affect, about one per one to three sentences, at most two stacked.
+- Tags: [calm] [nervous] [worried] [excited] [frustrated] [sorrowful] [curious] [crying] [whispers] [shouts] [sighs] [gasps]
+  [gulps] [laughs] [clears throat] [hesitates] [stammers] [resigned tone] [explosion] [gunshot] [clapping]. Close variants
+  work too. No SSML.
+
+**ElevenLabs tanpa tag** and **TTS lain tanpa tag**: no tags; emotion comes from punctuation and word choice.
