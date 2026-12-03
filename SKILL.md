@@ -1,64 +1,74 @@
 ---
 name: andara-animation
-description: Make narrated animated stories in the fixed Andara style (black-skinned stickman people in varied clothes, cinematic gradient skies, layered cities) in 2D and in 3D at the same quality, built from JavaScript. The flow is always script first, then the user's audio, then an automatic build and render that delivers an MP4 plus a JS file. Works for any genre (comedy, drama, what-if, daily life, education), the genre comes from the user's prompt. Use this whenever the user wants an animation, animasi, stickman video, story video, 2D or 3D scene, a video made from code, a narration script or naskah suara (plain or ElevenLabs with tags), or wants to turn a voice-over audio into an animated video, even if they do not name the skill.
+description: Make narrated animated stories in the fixed Andara style (black-skinned stickman people in varied clothes, cinematic gradient skies, layered cities) in 2D and 3D, built from JavaScript. Flow - questions (story, genre, voice, 2D/3D, format, duration), script, the user's audio, then build and render to an MP4 plus a JS file. Any genre. Use this whenever the user wants an animation, animasi, stickman video, story video, 2D or 3D scene, a video made from code, a narration script or naskah suara, or wants to turn a voice-over into an animated video, even if they do not name the skill.
 ---
 
 # Andara Animation
 
-Andara is an animation **style and toolkit**, not a genre. The user decides the story and genre in the prompt (comedy, drama,
-what-if, anything). This skill guarantees that every video, on every account, looks the same: the same drawing style, the same
-people system, the same skies, in 2D and 3D alike. The final output is always **two files: an MP4 and a JS file**.
+Andara is a fixed animation style, not a genre: the same drawing style, people and skies in every video, 2D and 3D alike.
+The story and genre come from the user. The output is always two files: an MP4 and a JS file.
 
-The user usually writes casual Indonesian on a phone. Reply in their language, short, no process narration.
+The user writes casual Indonesian, often on a phone. Reply in their language, short.
 
-## The flow (follow it in this order)
+## Flow
 
-### 1. Script first (mandatory, nothing is built yet)
-Read `references/script-writing.md`. From the user's idea write the narration script for the voice-over, in the genre and tone the
-user asked for. Then ask with one `ask_user_input_v0` card (skip what the user already answered):
-- Script version: **ElevenLabs (with audio tags)** or **plain (no tags)**
-- Dimension: **2D**, **3D**, or **both**
-- Format: **16:9** or **9:16 (vertical)**
+### 1. Questions
+One `ask_user_input_v0` card with these questions, in this order. Skip what the user already answered.
+- **Ceritanya tentang apa?** Kasih 3 ide dulu / Terserah kamu (or the user types the story)
+- **Genre**: Komedi / Drama / What-if / Edukasi
+- **Suara pakai apa?** ElevenLabs + tag / ElevenLabs tanpa tag / TTS lain tanpa tag (gratis tanpa batas)
+- **Dimensi**: 2D / 3D / 2D dan 3D
+- **Format**: 16:9 / 9:16
+- **Durasi**: Pendek (±1–2 menit) / Sedang (±5 menit) / Panjang (±10 menit) / Sangat panjang (±20 menit)
 
-Show only the chosen script, in one code block, as one continuous block of text with no gaps (no blank lines, no line breaks).
-Keep a plain copy (`script_plain.txt`) for timing. End by asking the user to send the audio file (mp3, wav, m4a).
-Claude cannot call ElevenLabs; the user makes the voice.
+Typed answers (own story, other genre, "7 menit", remaining credits) are used as given. If the card cannot hold six questions,
+put the rest as short text lines in the same message.
 
-### 2. The user sends the audio
-The user may add instructions (changes to the story, look, people, extra scenes). Apply them.
-**If the user says to discuss first, discuss first and do not build any file until they say go.**
-Otherwise, as soon as the audio is in, go straight to step 3 without more questions.
+**Character limit**: ElevenLabs (with or without tags) 10,000 characters including spaces and tags, or the number the user
+gives. TTS lain: no limit.
 
-### 3. Build and render immediately
-Follow `references/build-and-render.md`: create the project (`scripts/new_project.py`), read the audio timing
-(`scripts/audio_timing.py`), write the director file `scene.js` (`references/director-guide.md`), look at test frames, render the
-full video, bundle the JS.
+### 2. Before the script
+- Story typed: use it. "Kasih 3 ide dulu": give three numbered ideas in the genre, one or two lines each, and wait for the
+  pick. "Terserah kamu": choose the story yourself. Story or genre still unknown: ask in one short line and wait.
+- An order to just make it ("langsung buatin", "gas", "bikin aja") means: write now, no more questions. Fill gaps from what the
+  user said (9:16 for TikTok, Reels, Shorts), otherwise ElevenLabs + tag, 2D, 16:9, ±10 menit. Name these choices in one line
+  under the script.
+- Length over the limit (ElevenLabs ±20 menit needs about 19,000 characters): say so in one line and offer TTS lain, two parts
+  of at most 10,000 each, or one script with more credits. After an order to just make it, write two parts.
 
-### 4. Deliver exactly two files
-`present_files` with the **MP4** first and the **JS** (`animation.js`) second. For "both" dimensions send one pair per dimension,
-named clearly (`<name>-2d.mp4`, `<name>-2d.js`, `<name>-3d.mp4`, `<name>-3d.js`). One short message, no long postamble.
+### 3. Script
+Follow `references/script-writing.md`. Write the chosen version, measure it with `scripts/script_check.py`, and send it only
+when the check passes. One code block, one continuous block of text. Under it one line, for example
+"±10 menit · 9.640 karakter (termasuk tag)". Then ask for the audio (mp3, wav, m4a); the user makes the voice.
 
-## Locked style (this is what keeps every account identical)
-Edit only `scene.js`. **Never edit `engine.js`, `render2d.js` or `render3d.js`** unless the user explicitly asks to change the
-style itself, and then say so.
-- **People**: black skin always, white face features, colored clothes. Every person in a video must look different (type, top and
-  bottom colors, hair, headwear, accessories). Six body types: man, woman, boy, girl, elder man, elder woman.
-  Read `references/characters.md`.
-- **Sky**: one locked look per time of day (dusk, day, night, overcast): smooth multi-stop gradient, streak clouds, glow, stars,
-  layered hazy city, vignette. Never improvise a different sky, never use flat color bands. Read `references/style-guide.md`.
-- **2D and 3D are equally good.** They differ only in dimension. If one looks richer than the other, fix it before delivering.
-- No gore, safe for kids. No lip-sync (the narrator voices characters; mouths only show emotion).
+### 4. Audio
+Apply any extra instructions that come with it. If the user wants to discuss first, discuss and build nothing until they say go.
+Otherwise start step 5 right away.
+
+### 5. Build and render
+Follow `references/build-and-render.md`: project, audio timing, `scene.js` (`references/director-guide.md`), test frames, time
+estimate to the user, full render, bundle.
+
+### 6. Deliver
+`present_files`: the MP4 first, then the JS. For 2D and 3D: `<name>-2d.mp4`, `<name>-2d.js`, `<name>-3d.mp4`, `<name>-3d.js`.
+One short message.
+
+## No comments in code
+Code files in this skill and code you write or deliver (`scene.js`, the bundled JS, any `.py`) have no comments or docstrings.
+`bundle.py` strips comments from the delivered JS. Exception: the MIT license header in `assets/three.r128.min.js`, which is
+never delivered.
+
+## Locked style
+Edit only `scene.js`. Edit `engine.js`, `render2d.js` or `render3d.js` only when the user asks to change the style itself.
+- **People**: black skin, white face features, colored clothes, everyone looks different. See `references/characters.md`.
+- **Sky**: one locked look per time of day. See `references/style-guide.md`.
+- **2D and 3D equally good**: if one looks weaker, fix it before delivering.
+- Kid-safe, no gore. No lip-sync: the narrator voices the characters.
 
 ## Files
-- `references/script-writing.md`: script rules, ElevenLabs tags vs plain, no-gap format.
-- `references/characters.md`: body types, casting rules, clothing/hair/accessory options, actions, moods.
-- `references/style-guide.md`: what is locked, skies, city, parity checklist.
-- `references/director-guide.md`: how to write scene.js and place actions on the narration timeline.
-- `references/build-and-render.md`: exact commands, background rendering, delivery, troubleshooting.
-- `assets/engine/`: locked engine and the two renderers. `assets/project/scene.js`: director template.
-  `assets/three.r128.min.js`: bundled three.js (MIT).
-- `scripts/`: `new_project.py`, `audio_timing.py`, `render_video.py`, `bundle.py`.
+- `references/`: `script-writing.md`, `characters.md`, `style-guide.md`, `director-guide.md`, `build-and-render.md`.
+- `assets/engine/`: locked engine and renderers. `assets/project/scene.js`: template. `assets/three.r128.min.js`: three.js (MIT).
+- `scripts/`: `script_check.py`, `new_project.py`, `audio_timing.py`, `render_video.py`, `bundle.py`.
 
-## Environment notes
-Rendering needs playwright chromium and ffmpeg, both present in Claude's computer. Network is limited (npm, pip, GitHub), which is why
-three.js is bundled. The machine has one CPU, so renders take real time: estimate from a short test and tell the user roughly how long.
+Rendering needs playwright chromium and ffmpeg. three.js is bundled because the network is limited. One CPU, so renders take
+real time.
