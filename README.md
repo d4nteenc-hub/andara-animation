@@ -3,14 +3,6 @@
 Skill Claude untuk bikin **video animasi stickman bernarasi**, mulai dari ide cerita, naskah suara, sampai jadi **MP4 + file JS**.
 Bisa **2D** dan **3D**, dan gayanya selalu sama di setiap video.
 
-<p align="center">
-  <img src="preview/demo-2d.gif" alt="Demo animasi Andara 2D" width="640">
-</p>
-
-| 2D · senja | 3D · malam |
-|:---:|:---:|
-| ![Preview 2D](preview/preview-2d.jpg) | ![Preview 3D](preview/preview-3d.jpg) |
-
 ## ✨ Fitur
 
 - **Gaya terkunci**: tokoh berkulit hitam dengan wajah putih dan baju warna-warni, langit gradasi sinematik, kota berlapis
