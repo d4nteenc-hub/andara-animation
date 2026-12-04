@@ -69,11 +69,13 @@ Edit only `scene.js`. Edit `engine.js`, `render2d.js` or `render3d.js` only when
 Rendering needs playwright chromium and ffmpeg.
 
 ## Install or update this skill
+1. Get the repo (with `add_repo` when you have it; the user may be asked to approve), then package it:
 ```bash
 cd /tmp && rm -rf andara-animation andara-animation.skill
 git clone --depth 1 https://github.com/d4nteenc-hub/andara-animation
 rm -rf andara-animation/.git
 zip -qr -X andara-animation.skill andara-animation || python3 -m zipfile -c andara-animation.skill andara-animation
 ```
-Send `/tmp/andara-animation.skill` with `SendUserFile` (`display: "attach"`): it shows as a skill card with a "Simpan skill"
-button. No `SendUserFile`: copy it to `/mnt/user-data/outputs/` and use `present_files`. Tell the user to tap "Simpan skill".
+2. Install it: send `/tmp/andara-animation.skill` with `SendUserFile` (`display: "attach"`). It shows a "Simpan skill"
+   card; tell the user to tap it.
+3. No `SendUserFile`: send the file with `present_files` and point the user to Cara 2 (manual) in README.md.
