@@ -35,8 +35,7 @@ inner = [(s + e) / 2 for s, e in sil if s > speech_start + 0.2 and e < speech_en
 if a.beats:
     beats = json.load(open(a.beats, encoding="utf-8"))
 else:
-    beats = [{"mood": "calm", "i": .15, "words": 30}, {"mood": "alert", "i": .45, "words": 30},
-             {"mood": "fear", "i": .8, "words": 30}, {"mood": "shock", "i": 1.0, "words": 20}]
+    beats = [{"mood": "calm", "i": .2}]
 w = [max(1, len(b["text"].split())) if "text" in b else b.get("words", 1) for b in beats]
 tot = float(sum(w))
 out, cum, last = [], 0.0, -9
