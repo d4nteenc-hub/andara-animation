@@ -1,6 +1,6 @@
 ---
 name: andara-animation
-description: Make narrated animated stories in the fixed Andara style (black-skinned stickman people in varied clothes, cinematic gradient skies, layered cities) in 2D and 3D, built from JavaScript. Flow - questions (story, genre, voice, 2D/3D, format, duration), script, the user's audio, then build and render to an MP4 plus a JS file. Any genre. Use this whenever the user wants an animation, animasi, stickman video, story video, 2D or 3D scene, a video made from code, a narration script or naskah suara, or wants to turn a voice-over into an animated video, even if they do not name the skill.
+description: Make narrated animated stories in the fixed Andara style (black-skinned stickman people in varied clothes, cinematic gradient skies, layered cities) in 2D and 3D, built from JavaScript. Flow - questions (story, genre, voice, 2D/3D, format, duration), script, the user's audio, then build and render to an MP4 plus a JS file. Any genre. Use this whenever the user wants an animation, animasi, stickman video, story video, 2D or 3D scene, a video made from code, a narration script or naskah suara, or wants to turn a voice-over into an animated video, even if they do not name the skill. Also use it when the user asks to install, update or share this skill.
 ---
 
 # Andara Animation
@@ -67,3 +67,13 @@ Edit only `scene.js`. Edit `engine.js`, `render2d.js` or `render3d.js` only when
 - Write code without comments or docstrings.
 
 Rendering needs playwright chromium and ffmpeg.
+
+## Install or update this skill
+```bash
+cd /tmp && rm -rf andara-animation andara-animation.skill
+git clone --depth 1 https://github.com/d4nteenc-hub/andara-animation
+rm -rf andara-animation/.git
+python3 -m zipfile -c andara-animation.skill andara-animation
+cp andara-animation.skill /mnt/user-data/outputs/
+```
+`present_files` with `andara-animation.skill`, then tell the user to save it from the file card.
