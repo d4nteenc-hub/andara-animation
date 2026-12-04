@@ -5,8 +5,7 @@ description: Make narrated animated stories in the fixed Andara style (black-ski
 
 # Andara Animation
 
-Andara is a fixed animation style, not a genre: the same drawing style, people and skies in every video, 2D and 3D alike.
-The story and genre come from the user. The output is always two files: an MP4 and a JS file.
+The output is always an MP4 and a JS file.
 
 The user writes casual Indonesian, often on a phone. Reply in their language, short.
 
@@ -57,11 +56,6 @@ estimate to the user, full render, bundle.
 `present_files`: the MP4 first, then the JS. For 2D and 3D: `<name>-2d.mp4`, `<name>-2d.js`, `<name>-3d.mp4`, `<name>-3d.js`.
 One short message.
 
-## No comments in code
-Code files in this skill and code you write or deliver (`scene.js`, the bundled JS, any `.py`) have no comments or docstrings.
-`bundle.py` strips comments from the delivered JS. Exception: the MIT license header in `assets/three.r128.min.js`, which is
-never delivered.
-
 ## Locked style
 Edit only `scene.js`. Edit `engine.js`, `render2d.js` or `render3d.js` only when the user asks to change the style itself.
 - **People**: black skin, white face features, colored clothes, everyone looks different. Eight body types: man, woman,
@@ -69,25 +63,7 @@ Edit only `scene.js`. Edit `engine.js`, `render2d.js` or `render3d.js` only when
 - **Sky**: one locked look per time of day. See `references/style-guide.md`.
 - **2D and 3D equally good**: if one looks weaker, fix it before delivering.
 - Kid-safe, no gore. No lip-sync: the narrator voices the characters.
+- Hijab (female characters): follow `references/characters.md`.
+- Write code without comments or docstrings.
 
-## Hijab
-Every female type (`girl`, `teen_f`, `woman`, `elder_f`) wears `head: 'hijab'` or not (`head: 'none'` or another headwear).
-Decide it per video in this order:
-1. **User order.** "Tanpa hijab": nobody wears one, main character and family included. "Semuanya hijab": every woman and girl
-   wears one, extras included. An order about one character applies only to that character.
-2. **Story premise.** Follow the logic of the world. "What if semua orang di bumi beragama Islam": every woman wears one,
-   except characters the story portrays as sinners. "What if manusia tanpa agama": nobody wears one.
-3. **Defaults.** Female main character: hijab. Female family of the main character (ibu, nenek, kakak, adik, and others),
-   whether the main character is a girl or a boy: hijab. Female supporting characters outside the family (teman, guru,
-   tetangga, and others): 50% chance, decided per character. Female extras and crowds: mixed, 50%.
-
-Orders and premises apply to that video only. Details and fields (`role`, `autoCast` `hijab`) are in
-`references/characters.md`.
-
-## Files
-- `references/`: `script-writing.md`, `characters.md`, `style-guide.md`, `director-guide.md`, `build-and-render.md`.
-- `assets/engine/`: locked engine and renderers. `assets/project/scene.js`: template. `assets/three.r128.min.js`: three.js (MIT).
-- `scripts/`: `script_check.py`, `new_project.py`, `audio_timing.py`, `render_video.py`, `bundle.py`.
-
-Rendering needs playwright chromium and ffmpeg. three.js is bundled because the network is limited. One CPU, so renders take
-real time.
+Rendering needs playwright chromium and ffmpeg.
