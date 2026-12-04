@@ -26,19 +26,20 @@ Cukup bilang, misalnya:
 
 ## 📦 Cara pasang
 
-**Cara 1, lewat Claude (paling gampang).** Kirim ini ke Claude:
+Aktifkan **Create and edit files** (**Settings → Capabilities**).
 
-> download skill ini https://github.com/d4nteenc-hub/andara-animation terus jadiin file .skill biar bisa kupasang
+**Cara 1, lewat Claude.** Kirim pesan ini ke Claude, lalu simpan skill-nya dari kartu file yang dikirim:
 
-Lalu simpan skill-nya dari kartu file yang dikirim Claude.
+```
+Pasang skill dari https://github.com/d4nteenc-hub/andara-animation: git clone --depth 1, hapus folder .git, kemas folder andara-animation jadi andara-animation.skill, lalu kirim file .skill-nya ke aku.
+```
 
 **Cara 2, upload manual.**
 1. Klik **Code → Download ZIP**, lalu ekstrak.
 2. Ganti nama folder `andara-animation-main` jadi `andara-animation`, lalu zip lagi folder itu.
 3. Di Claude, buka **Customize → Skills → + → Create skill → Upload a skill**, lalu pilih zip-nya.
 
-Fitur **Create and edit files** harus aktif (**Settings → Capabilities**).
-Untuk update ke versi baru: hapus skill lama, lalu pasang lagi.
+**Update:** kirim lagi pesan Cara 1, lalu simpan dari kartu file.
 
 ## 📁 Isi repo
 
