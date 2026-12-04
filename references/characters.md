@@ -15,16 +15,15 @@ body, clothes, hair, headwear and accessories, never by drawing style.
 | `elder_m` | `kakek`, `grandpa` | stooped, gray hair |
 | `elder_f` | `nenek`, `grandma` | stooped, gray bun |
 
-Height order: child < teen < adult. `build`: slim, avg, stocky. `scale`: .94 to 1.06.
+`build`: slim, avg, stocky. `scale`: .94 to 1.06.
 
 ## Clothes, hair, accessories
 - `top: { style, color, accent }`: `tee`, `long`, `hoodie`, `dress` (covers the skirt too). `accent`: stripe color.
 - `bottom: { style, color }`: `pants`, `shorts`, `skirt`, `longskirt` (to the ankles). `shoes: { color }`.
 - `hair: { style, color }`: `short`, `crop`, `long`, `ponytail`, `bun`, `afro`, `elder`, `none`.
-- `head`: one of `none`, `cap`, `beanie`, `peci`, `hijab` (or `{ style, color }`). One headwear per person.
-- `acc`: `glasses`, `backpack`, `bag`, `scarf`, `tie`, `cane` (or `{ name, color }`). Glasses are rare: at most one person per
-  video, and only when the story needs it (a professor, a grandparent who reads). The frame color is picked per person, or
-  `{ name: 'glasses', color }`.
+- `head`: one of `none`, `cap`, `beanie`, `peci`, `hijab` (or `{ style, color }`).
+- `acc`: `glasses`, `backpack`, `bag`, `scarf`, `tie`, `cane` (or `{ name, color }`). Glasses: at most one person per video,
+  only when the story needs them. Frame color: `{ name: 'glasses', color }`.
 - `z`: 0 front, 1 to 4 further back (smaller and higher automatically).
 - `role`: `main`, `family`, `support`, `npc`. Used only for women and girls without `head` (see Hijab).
 
@@ -35,52 +34,28 @@ Height order: child < teen < adult. `build`: slim, avg, stocky. `scale`: .94 to 
 ```
 
 ## Hijab
-Applies to `girl`, `teen_f`, `woman`, `elder_f`. With hijab: `head: 'hijab'`. Without: `head: 'none'` or other headwear.
-
-Which characters wear it, in priority order:
-1. **User order.** "Tanpa hijab": nobody, main character and family included. "Semuanya hijab": every woman and girl, extras
-   included. An order about one character changes only that character.
-2. **Story premise.** "What if semua orang di bumi beragama Islam": every woman wears one, except characters the story portrays
-   as sinners. "What if manusia tanpa agama": nobody. Other premises: follow the story's logic.
-3. **Defaults** (no order, premise says nothing):
-   - female main character: hijab
-   - female family of the main character (ibu, nenek, kakak, adik, and others), for a female or male main character: hijab
-   - female supporting characters outside the family (teman, guru, tetangga, and others): 50%, per character
-   - female extras (figuran, passers-by, crowds): mixed, 50%
-
-Orders and premises apply to the current video only.
-
-In `scene.js`:
-- Rule 1 or 2 decides: write `head: 'hijab'` or `head: 'none'` on every woman and girl, and `hijab: 1` or `hijab: 0` in
-  `autoCast`.
-- Defaults: give each woman and girl a `role` and leave `head` out. `main` and `family` get a hijab; `support` and `npc` get
-  one with 50% chance, fixed per `id`. Or write `head` yourself.
-- `Andara.autoCast(n, seed, { hijab })`: chance from 0 to 1 for every female, default .5. `hijab: 1` all, `hijab: 0` none.
-
-What the engine does with a hijab:
-- Hair is hidden; the hijab is the only headwear (no cap or beanie on top).
-- Long sleeves, also on a dress. Legs covered: `tee` becomes `long`, `shorts` becomes `pants` (full length), `skirt` becomes
-  `longskirt`, a `dress` reaches the ankles. Long skirts follow the legs when walking and running.
-- Color: `{ style: 'hijab', color }`, or leave it out and a color that matches the clothes is picked per person.
-- Cloth size follows the body. The face, glasses, backpack, bag and cane stay visible.
+Female types only. Follow the user's request, then the story's world. Otherwise the main character and family wear it, others
+are mixed. In `scene.js`, give a `role` and leave `head` out for this default; `head` and `autoCast` `hijab` (0 to 1) override it.
 
 ## Casting
 1. Any two people differ in at least three of: type, top, bottom, hair, headwear, accessory.
-2. No shared top color on screen. Use `Andara.COLORS` and `Andara.BOTTOMS`; no near-black clothes.
-3. Hair in mid or light tones (`Andara.HAIR_YOUNG`, `Andara.HAIR_ELDER`), never black.
-4. A new story gets a new cast and palette. Hijab colors differ between characters.
+2. A different top color for each person on screen (`Andara.COLORS`, `Andara.BOTTOMS`).
+3. Clothes and hair in mid or light tones (`Andara.HAIR_YOUNG`, `Andara.HAIR_ELDER`).
+4. A new story gets a new cast and palette.
 5. Crowds: `Andara.autoCast(n, seed, { types, z: [1,2,3], prefix: 'x', hijab: .5 })`, new seed per video. Default types: all
    eight.
-6. One recognizable detail per main character (scarf, cap, bag, hijab color).
+6. One recognizable detail per main character (scarf, cap, bag, color).
 
 ## Actions (`act`)
 `idle`, `walk` and `run` (give `x` and `to`), `wave`, `talk`, `point` (`angle`: 0 down, 90 sideways, 180 up), `cheer`, `shield`
-(arm over the eyes), `think`. Walk and run turn the body to profile while the face stays at three-quarter so it remains readable; the others face the
-viewer unless `turn: 1`.
+(arm over the eyes), `think`, `sit`, `lie`, `hug`. Walk and run turn the body sideways; other actions face the viewer unless `turn: 1`.
 A key without `x` starts where the person is at that moment, also when it cuts a walk or run short.
-Not available: sitting, lying down, carrying, hugging. Use the closest action and tell the user.
+- `sit`: `seat: 'chair'` (default), `'stool'` or `'ground'`. Put `seat` on `talk`, `wave`, `point` or `think` to stay seated.
+- `lie`: on the ground, head to the left with `face: 1`, asleep by default (eyes closed). Give another `mood` to lie awake. Keep `x` .2 to .8 with free space around (9:16: .5).
+- `hug`: `with: '<id>'` turns and moves the person to that one. For a two-way hug give both a `hug` key. Same `z`.
+- Carrying: `item: 'box'`, `'book'` or `'ball'` (or `{ name, color }`) on every `idle`, `walk`, `run` or `sit` key while held.
 
 ## Moods (`mood`)
 `calm`, `happy`, `laugh`, `humor`, `sad`, `angry`, `surprise`, `alert`, `fear`, `shock`, `grim`, `deadpan`, `tired`,
-`'beats'`. `humor`: amused grin with lifted brows, for comedy beats.
+`sleep`, `'beats'`. `humor`: amused grin with lifted brows, for comedy beats.
 `look: [lx, ly]` (-1 to 1) aims the pupils.

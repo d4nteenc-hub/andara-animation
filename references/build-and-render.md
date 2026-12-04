@@ -37,10 +37,7 @@ sleep 240; tail -2 render.log
 ```
 Repeat `sleep 240; tail -2 render.log` until "done:". No parallel renders.
 
-The render runs in parts of about 60 seconds (counted in frames) inside `<name>.mp4.parts/`. A finished part is kept; if the
-render stops, run the same command again: finished parts are skipped and an unfinished part starts over. If a project file
-(`index.html` or a script it loads), the size or the fps changes, all parts are thrown away and the render starts fresh. The
-parts are joined with ffmpeg, the audio is added once at the end, and the parts folder is removed.
+Rendering runs in parts of about 60 seconds. If it stops, run the same command again to resume.
 
 ## 5. JS and delivery
 ```bash

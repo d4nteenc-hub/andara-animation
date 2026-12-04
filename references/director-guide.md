@@ -7,15 +7,14 @@ Keep the template's shape: `window.SCENE = { ... }; Andara.start(SCENE);`.
   them as they are.
 - `beats`: `[{ t, mood, i }]`, the global mood. People with `mood: 'beats'` follow it; shake and fx use `i` (0 to 1).
 - `env`: `{ type, tod, seed, clouds, ash, light }`. `tod`: `dusk`, `day`, `night`, `overcast` (sky is locked per tod).
-  `type`: `city` or `studio` (plain). `ash: true`: falling ash. `light: { kind: 'sun' | 'moon' | 'none', x, y }`, every field optional (missing ones come from the `tod`).
+  `type`: `city` or `studio` (plain). `ash: true`: falling ash. `light: { kind: 'sun' | 'moon' | 'none', x, y }` (optional).
   `seed`: changes the city.
 - `fx`: `{ shake, vignette, meteor }`. `meteor: { x: .2, y: .19 }`: glowing threat in the sky, in screen fractions.
 - `camera`: `{ push, keys, shake }`. `keys: [{ t, x, zoom }]`, `x` 0 to 1, `zoom` 1 or more. `push`: slow zoom over the video
-  (.03 to .06). `shake`: multiplier. Moving the camera sideways needs a zoom above 1: `x` is held to `.5 / zoom` ...
-  `1 - .5 / zoom`, so at zoom 1 the camera stays centered and the frame never leaves the background. When zoomed, heads stay
-  in frame.
+  (.03 to .06). `shake`: multiplier. Sideways movement needs a zoom above 1; `x` ranges from
+  `.5 / zoom` to `1 - .5 / zoom`.
 - `cast`: people, see `characters.md`.
-- `tracks`: per person id, keys `{ t, act, mood, x, to, dur, face, turn, angle, look }`. Actions and moods: `characters.md`.
+- `tracks`: per person id, keys `{ t, act, mood, x, to, dur, face, turn, angle, look, seat, item, with }`. Actions and moods: `characters.md`.
   `x`, `to`: 0 left to 1 right. `face`: 1 right, -1 left (walking sets it).
 
 ## Timing from the audio
@@ -24,7 +23,7 @@ Keep the template's shape: `window.SCENE = { ... }; Andara.start(SCENE);`.
 - Reactions on the sentence that causes them (`alert`, `surprise`, `fear`, with `look` toward the cause).
 - `walk` with `x` and `to`; speed is automatic, or set `dur` to arrive at a sentence end. A later key without `x` continues
   from where the person is, even mid-walk.
-- Moods follow the story. No cheerful faces in a disaster unless the user asked for dark comedy.
+- Moods match the story and the genre.
 
 ## Composition
 - Main characters at `z: 0`, x between .12 and .88; background people at `z: 1-3`. Keep the speaker's face visible.

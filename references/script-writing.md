@@ -1,7 +1,5 @@
 # Script
 
-The audio decides the timing of every action, so the script comes first.
-
 ## Story and tone
 Use the user's story and genre with the mood they asked for. "Terserah kamu": pick a story that fits the genre. Kid-safe.
 
