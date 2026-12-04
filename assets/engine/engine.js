@@ -26,10 +26,21 @@ A.BODIES = {
   boy:     { leg: .52, torso: .68, head: 1.08, shoulder: .72, hip: .85,  limb: .85,  arm: .62,  stoop: 0 },
   girl:    { leg: .52, torso: .66, head: 1.08, shoulder: .66, hip: .85,  limb: .8,   arm: .6,   stoop: 0 },
   elder_m: { leg: .93, torso: .9,  head: .98,  shoulder: .9,  hip: .95,  limb: .85,  arm: .92,  stoop: 10 },
-  elder_f: { leg: .88, torso: .86, head: .93,  shoulder: .75, hip: 1.05, limb: .78,  arm: .86,  stoop: 12 }
+  elder_f: { leg: .88, torso: .86, head: .93,  shoulder: .75, hip: 1.05, limb: .78,  arm: .86,  stoop: 12 },
+  teen_m:  { leg: .82, torso: .84, head: 1.02, shoulder: .86, hip: .9,   limb: .9,   arm: .83,  stoop: 0 },
+  teen_f:  { leg: .8,  torso: .8,  head: 1,    shoulder: .72, hip: .95,  limb: .84,  arm: .78,  stoop: 0 }
 };
 A.ALIAS = { pria: 'man', cowok: 'man', bapak: 'man', ayah: 'man', dad: 'man', male: 'man', wanita: 'woman', cewek: 'woman', ibu: 'woman', mom: 'woman', female: 'woman',
-  anak_cowok: 'boy', anak_laki: 'boy', anak_cewek: 'girl', anak_perempuan: 'girl', kakek: 'elder_m', nenek: 'elder_f', grandpa: 'elder_m', grandma: 'elder_f' };
+  anak_cowok: 'boy', anak_laki: 'boy', anak_cewek: 'girl', anak_perempuan: 'girl', kakek: 'elder_m', nenek: 'elder_f', grandpa: 'elder_m', grandma: 'elder_f',
+  remaja_cowok: 'teen_m', remaja_laki: 'teen_m', abg_cowok: 'teen_m', teen_boy: 'teen_m',
+  remaja_cewek: 'teen_f', remaja_perempuan: 'teen_f', abg_cewek: 'teen_f', teen_girl: 'teen_f' };
+A.FEMALE = { woman: 1, girl: 1, teen_f: 1, elder_f: 1 };
+A.isFemale = t => !!A.FEMALE[A.ALIAS[t] || t];
+A.hash = function (str) { let h = 2166136261; str = String(str); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+A.hijabColor = function (top, bottom, w) {
+  const o = [A.light(top, .38), A.light(top, .62), A.mix(top, '#F1E6D6', .55), A.light(bottom, .5), A.mix(top, '#9AA3AD', .45), '#F1EEE8', '#E6C79C', A.mix(bottom, '#F1EEE8', .3)];
+  return o[Math.min(o.length - 1, Math.floor(w * o.length))];
+};
 A.BUILDS = { slim: .86, avg: 1, stocky: 1.24 };
 
 const TYPE_DEF = {
@@ -38,9 +49,12 @@ const TYPE_DEF = {
   boy:     { hair: { style: 'crop' },   top: { style: 'tee' },  bottom: { style: 'shorts' } },
   girl:    { hair: { style: 'ponytail' }, top: { style: 'tee' }, bottom: { style: 'skirt' }, lashes: true },
   elder_m: { hair: { style: 'elder', color: '#D8D8D8' }, top: { style: 'long' }, bottom: { style: 'pants' } },
-  elder_f: { hair: { style: 'bun', color: '#D8D8D8' },   top: { style: 'long' }, bottom: { style: 'skirt' }, lashes: true }
+  elder_f: { hair: { style: 'bun', color: '#D8D8D8' },   top: { style: 'long' }, bottom: { style: 'skirt' }, lashes: true },
+  teen_m:  { hair: { style: 'short' },  top: { style: 'tee' },  bottom: { style: 'pants' } },
+  teen_f:  { hair: { style: 'ponytail' }, top: { style: 'tee' }, bottom: { style: 'pants' }, lashes: true }
 };
-const ACC_COLOR = { backpack: '#2A9D8F', bag: '#B5523B', scarf: '#E9C46A', tie: '#D64550', cane: '#8A6A3A', glasses: '#FFFFFF' };
+const ACC_COLOR = { backpack: '#2A9D8F', bag: '#B5523B', scarf: '#E9C46A', tie: '#D64550', cane: '#8A6A3A' };
+A.GLASSES = ['#E9B44C', '#C9743A', '#D64550', '#4EA8DE', '#9AA3AD', '#B8A1E3'];
 const obj = (v, key) => typeof v === 'string' ? { [key]: v } : (v || {});
 function norm(spec) {
   const type = A.ALIAS[spec.type] || spec.type || 'man';
@@ -51,9 +65,25 @@ function norm(spec) {
   s.bottom = Object.assign({ style: 'pants', color: '#5A6B8C' }, td.bottom, obj(spec.bottom, 'color'));
   s.shoes = Object.assign({ color: '#E8E8EC' }, obj(spec.shoes, 'color'));
   s.hair = Object.assign({ style: 'short', color: '#6B4A2F' }, td.hair, obj(spec.hair, 'style'));
-  s.head = Object.assign({ style: 'none', color: '#C0392B' }, obj(spec.head, 'style'));
-  s.acc = (spec.acc || []).map(a => typeof a === 'string' ? { name: a, color: ACC_COLOR[a] || '#8A6A3A' } : Object.assign({ color: ACC_COLOR[a.name] || '#8A6A3A' }, a));
-  if (s.head.style === 'hijab') s.hair = { style: 'none', color: s.hair.color };
+  let head = spec.head;
+  if (head === undefined && A.FEMALE[type] && spec.role) {
+    const p = spec.role === 'main' || spec.role === 'family' ? 1 : (spec.hijab !== undefined ? spec.hijab : .5);
+    head = A.hash((spec.id || '') + ':hijab') < p ? 'hijab' : 'none';
+  }
+  s.head = Object.assign({ style: 'none', color: null }, obj(head, 'style'));
+  const accC = n => n === 'glasses' ? A.GLASSES[Math.floor(A.hash((spec.id || s.top.color) + ':gl') * A.GLASSES.length)] : ACC_COLOR[n] || '#8A6A3A';
+  s.acc = (spec.acc || []).map(a => typeof a === 'string' ? { name: a, color: accC(a) } : Object.assign({ color: accC(a.name) }, a));
+  if (s.head.style === 'hijab') {
+    s.hair = { style: 'none', color: s.hair.color };
+    if (!s.head.color) s.head.color = A.hijabColor(s.top.color, s.bottom.color, A.hash((spec.id || s.top.color) + ':hc'));
+    if (s.top.style === 'tee') s.top.style = 'long';
+    s.top.sleeve = 'long';
+    if (s.top.style === 'dress') s.top.len = 'long';
+    if (s.bottom.style === 'shorts') s.bottom.style = 'pants';
+    if (s.bottom.style === 'skirt') s.bottom.style = 'longskirt';
+    s.cover = true;
+  }
+  if (!s.head.color) s.head.color = '#C0392B';
   return s;
 }
 let CID = 0;
@@ -66,7 +96,7 @@ A.makeChar = function (spec) {
   c.sw = 13 * B.shoulder * wb * u; c.hw = 14 * B.hip * wb * u; c.legGap = 9 * B.hip * wb * u;
   c.armW = 6.2 * B.limb * u; c.legW = 7 * B.limb * u;
   c.Lu = 29 * B.arm * u; c.Lf = 27 * B.arm * u;
-  c.eyeK = (s.type === 'boy' || s.type === 'girl') ? 1.1 : 1;
+  c.eyeK = (s.type === 'boy' || s.type === 'girl') ? 1.1 : (s.type === 'teen_m' || s.type === 'teen_f') ? 1.05 : 1;
   c.height = c.legLen + c.torsoLen + c.neck * .6 + c.headR * 2;
   return c;
 };
@@ -175,7 +205,8 @@ A.MOODS = {
   shock:    { eye: 1,   bs: 1,    bl: .8,  mo: 1,  sm: -.2,  sw: 1, tr: 1, sl: 0 },
   grim:     { eye: .1,  bs: -.4,  bl: -.1, mo: 0,  sm: -.5,  sw: 0, tr: 0, sl: 0 },
   deadpan:  { eye: .25, bs: 0,    bl: .2,  mo: 0,  sm: 0,    sw: 0, tr: 0, sl: 0 },
-  tired:    { eye: -.5, bs: .5,   bl: -.3, mo: 0,  sm: -.2,  sw: 0, tr: 0, sl: .6 }
+  tired:    { eye: -.5, bs: .5,   bl: -.3, mo: 0,  sm: -.2,  sw: 0, tr: 0, sl: .6 },
+  humor:    { eye: .2,  bs: -.2,  bl: .4,  mo: .5, sm: 1,    sw: 0, tr: 0, sl: 0 }
 };
 A.mixMood = (a, b, w) => { const o = {}; for (const k in a) o[k] = A.lerp(a[k], b[k], w); return o; };
 
@@ -190,15 +221,18 @@ A.story = function (beats, duration, t) {
 const SPEED = { walk: .085, run: .22 };
 A.prepTrack = function (c, keys) {
   const ks = (keys && keys.length ? keys : [{ t: 0, act: 'idle' }]).map(k => Object.assign({}, k)).sort((a, b) => a.t - b.t);
-  let x = ks[0].x !== undefined ? ks[0].x : .5, face = ks[0].face || 1, mood = 'calm';
+  let x = ks[0].x !== undefined ? ks[0].x : .5, face = ks[0].face || 1, mood = 'calm', prev = null;
   ks.forEach(k => {
     k.act = k.act || 'idle';
-    k.x0 = k.x !== undefined ? k.x : x; k.x1 = k.to !== undefined ? k.to : k.x0;
+    if (k.x !== undefined) k.x0 = k.x;
+    else if (prev && prev.dur > 0 && k.t < prev.t + prev.dur) k.x0 = A.lerp(prev.x0, prev.x1, A.clamp((k.t - prev.t) / prev.dur, 0, 1));
+    else k.x0 = x;
+    k.x1 = k.to !== undefined ? k.to : k.x0;
     const dx = k.x1 - k.x0;
     if (!k.dur) k.dur = dx !== 0 ? Math.abs(dx) / (SPEED[k.act] || .12) : 0;
     k.face = k.face || (dx !== 0 ? Math.sign(dx) : face);
     k.mood = k.mood || mood;
-    x = k.x1; face = k.face; mood = k.mood;
+    x = k.x1; face = k.face; mood = k.mood; prev = k;
   });
   c.keys = ks; return c;
 };
@@ -242,37 +276,51 @@ A.TOD = {
 
 A.autoCast = function (n, seed, opts) {
   opts = opts || {}; const r = A.rng(seed || 1), pick = a => a[Math.floor(r() * a.length)], chance = p => r() < p;
-  const types = opts.types || ['man', 'woman', 'boy', 'girl', 'elder_m', 'elder_f'];
+  const types = opts.types || ['man', 'woman', 'teen_m', 'teen_f', 'boy', 'girl', 'elder_m', 'elder_f'];
+  const hj = opts.hijab !== undefined ? A.clamp(+opts.hijab, 0, 1) : .5;
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const tops = shuffle(A.COLORS), out = [], used = {};
+  const tops = shuffle(A.COLORS), out = [];
   for (let i = 0; i < n; i++) {
-    const type = types[i % types.length], topC = tops[i % tops.length];
+    const type = A.ALIAS[types[i % types.length]] || types[i % types.length], topC = tops[i % tops.length];
     let botC = pick(A.BOTTOMS); if (botC === topC) botC = A.BOTTOMS[0];
     const sp = { id: opts.prefix ? opts.prefix + (i + 1) : 'p' + (i + 1), type, top: { color: topC }, bottom: { color: botC }, acc: [], z: opts.z ? opts.z[i % opts.z.length] : 0 };
     sp.build = pick(['slim', 'avg', 'avg', 'stocky']); sp.scale = +(.94 + r() * .12).toFixed(2);
     sp.shoes = { color: pick(['#E8E8EC', '#C9743A', '#9AA3AD', '#E9C46A', '#5BC0BE']) };
     const young = () => pick(A.HAIR_YOUNG), elder = () => pick(A.HAIR_ELDER);
+    const hijab = A.FEMALE[type] ? r() < hj : false;
     if (type === 'man') {
       sp.top.style = pick(['tee', 'long', 'hoodie']); sp.bottom.style = chance(.15) ? 'shorts' : 'pants';
       sp.hair = { style: pick(['short', 'crop', 'short']), color: young() }; if (chance(.25)) sp.head = chance(.5) ? 'cap' : 'beanie';
-      if (chance(.25)) sp.acc.push('glasses'); if (chance(.15)) sp.acc.push('backpack'); if (sp.top.style === 'long' && chance(.2)) sp.acc.push('tie');
+      if (chance(.04)) sp.acc.push('glasses'); if (chance(.15)) sp.acc.push('backpack'); if (sp.top.style === 'long' && chance(.2)) sp.acc.push('tie');
     } else if (type === 'woman') {
       sp.top.style = pick(['long', 'tee', 'dress']); sp.bottom.style = chance(.4) ? 'skirt' : 'pants';
-      sp.hair = { style: pick(['long', 'bun', 'ponytail', 'short']), color: young() }; if (chance(.3)) sp.head = 'hijab';
-      if (chance(.3)) sp.acc.push('bag'); if (chance(.2)) sp.acc.push('glasses'); if (chance(.15)) sp.acc.push('scarf');
+      sp.hair = { style: pick(['long', 'bun', 'ponytail', 'short']), color: young() };
+      if (chance(.3)) sp.acc.push('bag'); if (chance(.03)) sp.acc.push('glasses'); if (chance(.15)) sp.acc.push('scarf');
+    } else if (type === 'teen_m') {
+      sp.top.style = pick(['tee', 'hoodie', 'long']); sp.bottom.style = chance(.3) ? 'shorts' : 'pants';
+      sp.hair = { style: pick(['short', 'crop', 'afro']), color: young() }; if (chance(.2)) sp.head = 'cap';
+      if (chance(.45)) sp.acc.push('backpack'); if (chance(.03)) sp.acc.push('glasses');
+    } else if (type === 'teen_f') {
+      sp.top.style = pick(['tee', 'long', 'hoodie', 'dress']); sp.bottom.style = chance(.4) ? 'skirt' : 'pants';
+      sp.hair = { style: pick(['long', 'ponytail', 'bun', 'short']), color: young() };
+      if (chance(.35)) sp.acc.push('backpack'); else if (chance(.3)) sp.acc.push('bag'); if (chance(.03)) sp.acc.push('glasses');
     } else if (type === 'boy') {
       sp.top.style = pick(['tee', 'hoodie']); sp.bottom.style = chance(.6) ? 'shorts' : 'pants';
       sp.hair = { style: pick(['crop', 'short', 'afro']), color: young() }; if (chance(.2)) sp.head = 'cap'; if (chance(.5)) sp.acc.push('backpack');
     } else if (type === 'girl') {
       sp.top.style = pick(['tee', 'dress', 'long']); sp.bottom.style = chance(.6) ? 'skirt' : 'pants';
-      sp.hair = { style: pick(['ponytail', 'long', 'bun']), color: young() }; if (chance(.1)) sp.head = 'beanie'; if (chance(.4)) sp.acc.push('backpack');
+      sp.hair = { style: pick(['ponytail', 'long', 'bun']), color: young() }; if (!hijab && chance(.1)) sp.head = 'beanie'; if (chance(.4)) sp.acc.push('backpack');
     } else if (type === 'elder_m') {
       sp.top.style = pick(['long', 'tee']); sp.hair = { style: 'elder', color: elder() }; if (chance(.3)) sp.head = 'peci';
-      if (chance(.5)) sp.acc.push('cane'); if (chance(.4)) sp.acc.push('glasses');
+      if (chance(.5)) sp.acc.push('cane'); if (chance(.06)) sp.acc.push('glasses');
     } else {
       sp.top.style = pick(['long', 'dress']); sp.bottom.style = chance(.6) ? 'skirt' : 'pants';
-      sp.hair = { style: 'bun', color: elder() }; if (chance(.35)) sp.head = 'hijab';
-      if (chance(.4)) sp.acc.push('cane'); if (chance(.3)) sp.acc.push('glasses'); if (chance(.2)) sp.acc.push('bag');
+      sp.hair = { style: 'bun', color: elder() };
+      if (chance(.4)) sp.acc.push('cane'); if (chance(.06)) sp.acc.push('glasses'); if (chance(.2)) sp.acc.push('bag');
+    }
+    if (A.FEMALE[type]) {
+      if (hijab) sp.head = { style: 'hijab', color: A.hijabColor(topC, botC, r()) };
+      else if (!sp.head) sp.head = 'none';
     }
     out.push(sp);
   }
