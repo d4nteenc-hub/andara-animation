@@ -28,10 +28,10 @@ Cukup bilang, misalnya:
 
 Aktifkan **Create and edit files** (**Settings → Capabilities**).
 
-**Cara 1, lewat Claude.** Kirim pesan ini ke Claude, lalu simpan skill-nya dari kartu file yang dikirim:
+**Cara 1, lewat Claude.** Kirim pesan ini ke Claude, lalu ketuk **Simpan skill** di kartu yang muncul:
 
 ```
-Pasang skill dari https://github.com/d4nteenc-hub/andara-animation: git clone --depth 1, hapus folder .git, kemas folder andara-animation jadi andara-animation.skill, lalu kirim file .skill-nya ke aku.
+Pasang skill andara-animation. Jalankan di shell: cd /tmp && rm -rf andara-animation andara-animation.skill && git clone --depth 1 https://github.com/d4nteenc-hub/andara-animation && rm -rf andara-animation/.git && (zip -qr -X andara-animation.skill andara-animation || python3 -m zipfile -c andara-animation.skill andara-animation). Lalu kirim /tmp/andara-animation.skill ke aku pakai SendUserFile dengan display "attach" supaya muncul kartu Simpan skill. Kalau tidak ada SendUserFile, pakai present_files.
 ```
 
 **Cara 2, upload manual.**
