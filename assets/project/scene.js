@@ -8,8 +8,8 @@ window.SCENE = {
   fx: { shake: true, vignette: true, meteor: null },
   camera: { push: 0.04, keys: [] },
   cast: [
-    { id: 'a', type: 'man', top: { style: 'long', color: '#2A9D8F' }, bottom: { style: 'pants', color: '#5A6B8C' }, hair: { style: 'short', color: '#6B4A2F' }, acc: ['glasses'] },
-    { id: 'b', type: 'woman', top: { style: 'tee', color: '#F4A261' }, bottom: { style: 'skirt', color: '#5C4A7A' }, hair: { style: 'ponytail', color: '#8A5A2B' }, acc: ['bag'] }
+    { id: 'a', type: 'man', top: { style: 'long', color: '#2A9D8F' }, bottom: { style: 'pants', color: '#5A6B8C' }, hair: { style: 'short', color: '#6B4A2F' }, head: 'cap' },
+    { id: 'b', type: 'woman', role: 'main', top: { style: 'long', color: '#F4A261' }, bottom: { style: 'longskirt', color: '#5C4A7A' }, head: { style: 'hijab', color: '#F1E6D6' }, acc: ['bag'] }
   ],
   tracks: {
     a: [
