@@ -7,12 +7,14 @@ Bisa **2D** dan **3D**, dan gayanya selalu sama di setiap video.
 
 - **Gaya terkunci**: tokoh berkulit hitam dengan wajah putih dan baju warna-warni, langit gradasi sinematik, kota berlapis
 - **2D dan 3D kualitasnya setara**: satu file `scene.js` dipakai untuk dua-duanya
-- **6 tipe tubuh**: pria, wanita, anak cowok, anak cewek, kakek, nenek, plus pilihan baju, rambut, hijab, peci, topi, kacamata, tas, tongkat
+- **8 tipe tubuh**: pria, wanita, remaja cowok, remaja cewek, anak cowok, anak cewek, kakek, nenek, plus pilihan baju, rok panjang, rambut, hijab, peci, topi, kacamata, tas, tongkat
+- **Hijab**: tokoh utama perempuan dan keluarga perempuannya berhijab, tokoh pendukung dan figuran perempuan campur (sekitar separuh). Bisa diubah lewat perintah atau premis cerita
 - **4 suasana**: senja, siang, malam, mendung
 - **Format** 16:9 atau 9:16 (TikTok, Reels, Shorts)
 - **Durasi** ±1 sampai ±20 menit, panjang naskah diukur otomatis
 - **Naskah** versi ElevenLabs (pakai audio tag) atau tanpa tag
-- **Pas sama suara**: waktu tiap kalimat dibaca dari audio aslinya, jadi gerakan tokoh jatuh di kata yang tepat
+- **Pas sama suara**: waktu tiap kalimat diperkirakan dari panjang teks dan jeda di audio
+- **Render bisa dilanjut**: video dirender per potongan ±60 detik; kalau terhenti, jalankan lagi dan potongan yang sudah jadi dilewati
 - **Hasil akhir**: MP4 + satu file JS mandiri yang bisa jalan di halaman web mana pun
 
 ## 📦 Cara pasang
@@ -38,20 +40,37 @@ Cukup bilang, misalnya:
 > buatin animasi komedi tentang kucing yang pengen jadi astronot
 
 1. **Tanya jawab** dalam 1 kartu: cerita, genre, suara, 2D/3D, format, durasi
-2. **Naskah** ditulis dalam 1 blok, gampang di-copy di HP
-3. **Kamu bikin suaranya** di ElevenLabs atau TTS lain
-4. **Kirim audionya** ke Claude
-5. **Claude render** videonya
-6. **Jadi**: MP4 + file JS
+2. **Ringkasan**: Claude merangkum pilihanmu lalu menunggu. Naskah baru ditulis setelah kamu bilang `gas` (atau sejenisnya)
+3. **Naskah** ditulis dalam 1 blok, gampang di-copy di HP
+4. **Kamu bikin suaranya** di ElevenLabs atau TTS lain
+5. **Kirim audionya** ke Claude
+6. **Claude render** videonya
+7. **Jadi**: MP4 + file JS
+
+Kalau perintah `gas` sudah ada di pesan pertama, naskah langsung ditulis.
 
 ### Command
 
 | Bilang | Hasilnya |
 |---|---|
-| `langsung buatin` · `gas` · `bikin aja` | Naskah langsung ditulis tanpa nanya lagi |
-| `kasih 3 ide dulu` | Dapat 3 ide cerita buat dipilih |
-| `terserah kamu` | Claude yang milih ceritanya |
-| `diskusi dulu` | Ngobrol dulu, belum bikin file apa pun |
+| `langsung buatin` · `gas` · `bikin aja` | Naskah ditulis sekarang; yang belum dijawab diisi pilihan bawaan |
+| `kasih 3 ide dulu` | Dapat 3 ide cerita buat dipilih, lalu Claude merangkum dan menunggu `gas` |
+| `terserah kamu` | Claude yang milih ceritanya, lalu merangkum dan menunggu `gas` |
+| `diskusi dulu` | Ngobrol dulu di tahap mana pun, belum bikin file apa pun |
+| `tanpa hijab` | Nggak ada tokoh yang berhijab, termasuk tokoh utama dan keluarganya |
+| `semuanya hijab` | Semua tokoh perempuan berhijab, termasuk figuran |
+
+## 🧕 Hijab
+
+Berlaku untuk anak cewek, remaja cewek, wanita, dan nenek. Urutannya: perintahmu dulu, lalu premis cerita, lalu bawaan.
+
+- **Perintah**: `tanpa hijab`, `semuanya hijab`, atau perintah untuk satu tokoh saja.
+- **Premis**: misalnya "what if semua orang di bumi beragama Islam" berarti semua perempuan berhijab (kecuali tokoh yang
+  digambarkan sebagai pendosa); "what if manusia tanpa agama" berarti tidak ada yang berhijab.
+- **Bawaan**: tokoh utama perempuan dan keluarga perempuannya berhijab; teman, guru, tetangga, dan figuran perempuan sekitar separuh.
+
+Tokoh berhijab otomatis berlengan panjang dan kakinya tertutup (celana panjang atau rok/gaun sampai mata kaki).
+Warna hijab beda-beda dan serasi dengan bajunya. Aturan dari perintah atau premis hanya berlaku untuk video itu.
 
 ## ⏱️ Durasi dan kuota ElevenLabs
 
@@ -75,7 +94,6 @@ assets/engine/           engine + renderer 2D dan 3D (gaya terkunci)
 assets/project/scene.js  template sutradara per video
 assets/three.r128.min.js three.js untuk mode 3D
 scripts/                 cek naskah, bikin proyek, timing audio, render, bundle
-preview/                 gambar untuk README ini
 ```
 
 ## ⚠️ Catatan
