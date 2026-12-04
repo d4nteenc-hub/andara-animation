@@ -73,7 +73,7 @@ Rendering needs playwright chromium and ffmpeg.
 cd /tmp && rm -rf andara-animation andara-animation.skill
 git clone --depth 1 https://github.com/d4nteenc-hub/andara-animation
 rm -rf andara-animation/.git
-python3 -m zipfile -c andara-animation.skill andara-animation
-cp andara-animation.skill /mnt/user-data/outputs/
+zip -qr -X andara-animation.skill andara-animation || python3 -m zipfile -c andara-animation.skill andara-animation
 ```
-`present_files` with `andara-animation.skill`, then tell the user to save it from the file card.
+Send `/tmp/andara-animation.skill` with `SendUserFile` (`display: "attach"`): it shows as a skill card with a "Simpan skill"
+button. No `SendUserFile`: copy it to `/mnt/user-data/outputs/` and use `present_files`. Tell the user to tap "Simpan skill".
