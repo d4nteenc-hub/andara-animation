@@ -129,18 +129,19 @@ A.solve = function (c, st) {
     const l = L[k];
     const S = { x: J.top.x + l * (c.sw + c.armW * .35) * cy, y: J.top.y - c.shDrop, z: J.top.z + l * c.sw * sy };
     const ua = st['u' + k] * D2R, fa = st['f' + k] * D2R;
-    const E = { x: S.x + c.Lu * Math.sin(ua), y: S.y - c.Lu * Math.cos(ua), z: S.z };
-    const H = { x: E.x + c.Lf * Math.sin(fa), y: E.y - c.Lf * Math.cos(fa), z: S.z };
+    const fz = st.fz || 0;
+    const E = { x: S.x + c.Lu * Math.sin(ua), y: S.y - c.Lu * Math.cos(ua), z: S.z + fz * .55 };
+    const H = { x: E.x + c.Lf * Math.sin(fa), y: E.y - c.Lf * Math.cos(fa), z: S.z + fz };
     J['sh' + k] = S; J['el' + k] = E; J['hand' + k] = H;
   }
   const hr = (st.hr || 0) * D2R;
   J.neckTop = { x: J.top.x, y: J.top.y + c.neck, z: J.top.z };
-  J.head = { x: J.top.x + Math.sin(hr) * c.headR * .6, y: J.top.y + c.neck * .6 + c.headR * Math.cos(hr), z: J.top.z };
+  J.head = { x: J.top.x + Math.sin(hr) * c.headR * .6 + (st.hs || 0), y: J.top.y + c.neck * .6 + c.headR * Math.cos(hr), z: J.top.z };
   J.hr = hr; J.hp = st.hp || 0;
   return J;
 };
 
-const Z = () => ({ turn: 0, lean: 0, tA: 0, tB: 0, sA: 0, sB: 0, uA: -7, uB: 7, fA: -3, fB: 3, hr: 0, hp: 0, lift: 0 });
+const Z = () => ({ turn: 0, lean: 0, tA: 0, tB: 0, sA: 0, sB: 0, uA: -7, uB: 7, fA: -3, fB: 3, hr: 0, hp: 0, hs: 0, lift: 0, sit: 0, lie: 0, carry: 0, fz: 0 });
 const S = Math.sin, PI = Math.PI;
 A.ACTIONS = {
   idle(t, c, o) {
@@ -189,24 +190,84 @@ A.ACTIONS = {
   },
   think(t, c, o) {
     const p = Z(); p.turn = o.turn || 0; p.uB = 55; p.fB = 160; p.hr = -4; p.hp = -2; return p;
+  },
+  sit(t, c, o) {
+    const p = A.ACTIONS.idle(t, c, o); p.turn = 1; return p;
+  },
+  lie(t, c, o) {
+    const p = Z(), back = A.lieBack(c), heel = c.footLen * .72 - back + 1, br = S(t * 1.4);
+    const bend = (a, k) => { p['t' + k] = a; p['s' + k] = Math.asin(A.clamp((heel - c.Lt * S(a * D2R)) / c.Ls, -1, 1)) / D2R; };
+    p.turn = 1; p.lie = 1; p.lean = -c.B.stoop + .7 * br;
+    bend(8, 'A'); bend(20, 'B');
+    p.uA = 4; p.fA = 6; p.uB = -12; p.fB = 162 + 2 * br;
+    p.hs = c.headR - back; p.hp = -3; return p;
+  },
+  hug(t, c, o) {
+    const p = Z(), down = A.clamp(-(o.reach || 0) * 2.4, 0, 1), up = A.clamp((o.reach || 0) * 2.4, 0, 1);
+    p.turn = 1; p.lean = 8 + down * 22 - up * 4; p.uA = A.lerp(74, 22, down) + up * 6; p.fA = A.lerp(102, 42, down) + up * 6;
+    p.uB = A.lerp(62, 14, down) + up * 6; p.fB = A.lerp(96, 36, down) + up * 6;
+    p.hr = 4 + .8 * S(t * 2); p.hp = -2; return p;
   }
 };
+const SEATED_ARMS = { talk: 1, wave: 1, point: 1, think: 1 };
+const seatOf = k => k.act === 'walk' || k.act === 'run' || k.act === 'lie' || k.act === 'hug' ? null : k.act === 'sit' ? (k.seat || 'chair') : (k.seat || null);
+const itemOf = k => {
+  if (!k.item || k.act === 'lie' || k.act === 'hug') return null;
+  const o = typeof k.item === 'string' ? { name: k.item } : k.item, def = A.ITEMS[o.name] || A.ITEMS.box;
+  return { name: A.ITEMS[o.name] ? o.name : 'box', color: o.color || def.color };
+};
+function sitDown(p, act, seat) {
+  const ground = seat === 'ground', ua = ground ? 32 : 8, fa = ground ? 66 : 38;
+  p.turn = 1; p.sit = 1; p.lift = 0; p.lean = p.lean * .5 - (ground ? 7 : 2);
+  p.tA = ground ? 103 : 87; p.tB = ground ? 109 : 91; p.sA = ground ? 66 : -3; p.sB = ground ? 72 : 3;
+  if (act === 'idle' || act === 'sit') { p.uA = ua; p.fA = fa; p.uB = ua + 6; p.fB = fa + 5; }
+  else if (SEATED_ARMS[act]) { p.uA = ua; p.fA = fa; }
+}
+function holdItem(p, c) {
+  const w = p.turn;
+  p.uA = A.lerp(-14, 18, w); p.fA = A.lerp(12, 88, w); p.uB = A.lerp(14, 26, w); p.fB = A.lerp(-12, 94, w);
+  p.fz = (1 - w) * (c.sw * .66 + 9 * c.u); p.carry = 1;
+}
+A.ITEMS = { box: { w: 30, h: 24, d: 24, color: '#C9955C' }, book: { w: 24, h: 28, d: 9, color: '#4EA8DE' }, ball: { w: 28, h: 28, d: 28, color: '#E4572E' } };
+A.itemAt = function (c, J, name) {
+  const def = A.ITEMS[name] || A.ITEMS.box, k = c.Lu / 29, a = J.handA, b = J.handB;
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + def.h * k * .12, z: (a.z + b.z) / 2, w: def.w * k, h: def.h * k, d: def.d * k };
+};
+A.seatDims = function (c) {
+  const top = c.Ls + c.footH - c.legW * .95;
+  return { top, back: -c.hw * 1.25, front: c.Lt * .62, thick: 5 * c.u, rail: top + c.torsoLen * .6 };
+};
+A.seatedSkirt = function (c, J, long) {
+  const kx = (J.kneeA.x + J.kneeB.x) / 2, ky = (J.kneeA.y + J.kneeB.y) / 2, ax = (J.ankleA.x + J.ankleB.x) / 2, ay = (J.ankleA.y + J.ankleB.y) / 2;
+  const p = c.legW * 1.1, hy = J.hipY, back = -c.hw * .95;
+  if (!long) {
+    const ex = kx * .8, ey = hy + (ky - hy) * .8;
+    return [[back, hy + 8 * c.u], [ex + p * .3, ey + p], [ex + p * .3, ey - p], [back, hy - p]];
+  }
+  return [[back, hy + 8 * c.u], [kx + p * .5, ky + p], [ax + p * 1.2, ay + c.footH], [Math.min(ax, kx) - p * 3.4, ay + c.footH], [Math.min(ax, kx) - p * 2.4, hy - p * 1.3], [back, hy - p]];
+};
+A.lieBack = c => {
+  const sy = Math.sin(A.YAW), cy = Math.cos(A.YAW), w = (a, d) => Math.sqrt(a * a * cy * cy + d * d * sy * sy);
+  return Math.max(w(c.sw, c.sw * .64), w(c.hw, c.hw * .64));
+};
+A.lieShift = (c, J, L) => ({ x: (J.head.y + c.headR) * .5 * L, y: (A.lieBack(c) + 2) * L });
 A.ACTION_NAMES = Object.keys(A.ACTIONS);
 
 A.MOODS = {
-  calm:     { eye: 0,   bs: 0,    bl: 0,   mo: 0,  sm: .15,  sw: 0, tr: 0, sl: 0 },
-  happy:    { eye: .15, bs: -.15, bl: .25, mo: .15, sm: 1,   sw: 0, tr: 0, sl: 0 },
-  laugh:    { eye: 0,   bs: -.2,  bl: .3,  mo: 1,  sm: 1,    sw: 0, tr: 0, sl: 0 },
-  sad:      { eye: -.15, bs: 1,   bl: -.1, mo: 0,  sm: -1,   sw: 0, tr: 0, sl: 1 },
-  angry:    { eye: .1,  bs: -1,   bl: -.3, mo: .25, sm: -.6, sw: 0, tr: 0, sl: 0 },
-  surprise: { eye: 1,   bs: 0,    bl: 1,   mo: .7, sm: 0,    sw: 0, tr: 0, sl: 0 },
-  alert:    { eye: .4,  bs: .45,  bl: .3,  mo: .15, sm: 0,   sw: 0, tr: .15, sl: 0 },
-  fear:     { eye: .8,  bs: 1,    bl: .4,  mo: .6, sm: -.3,  sw: .6, tr: .6, sl: 0 },
-  shock:    { eye: 1,   bs: 1,    bl: .8,  mo: 1,  sm: -.2,  sw: 1, tr: 1, sl: 0 },
-  grim:     { eye: .1,  bs: -.4,  bl: -.1, mo: 0,  sm: -.5,  sw: 0, tr: 0, sl: 0 },
-  deadpan:  { eye: .25, bs: 0,    bl: .2,  mo: 0,  sm: 0,    sw: 0, tr: 0, sl: 0 },
-  tired:    { eye: -.5, bs: .5,   bl: -.3, mo: 0,  sm: -.2,  sw: 0, tr: 0, sl: .6 },
-  humor:    { eye: .2,  bs: -.2,  bl: .4,  mo: .5, sm: 1,    sw: 0, tr: 0, sl: 0 }
+  calm:     { eye: 0,   bs: 0,    bl: 0,   mo: 0,  sm: .15,  sw: 0, tr: 0, sl: 0, cl: 0 },
+  happy:    { eye: .15, bs: -.15, bl: .25, mo: .15, sm: 1,   sw: 0, tr: 0, sl: 0, cl: 0 },
+  laugh:    { eye: 0,   bs: -.2,  bl: .3,  mo: 1,  sm: 1,    sw: 0, tr: 0, sl: 0, cl: 0 },
+  sad:      { eye: -.15, bs: 1,   bl: -.1, mo: 0,  sm: -1,   sw: 0, tr: 0, sl: 1, cl: 0 },
+  angry:    { eye: .1,  bs: -1,   bl: -.3, mo: .25, sm: -.6, sw: 0, tr: 0, sl: 0, cl: 0 },
+  surprise: { eye: 1,   bs: 0,    bl: 1,   mo: .7, sm: 0,    sw: 0, tr: 0, sl: 0, cl: 0 },
+  alert:    { eye: .4,  bs: .45,  bl: .3,  mo: .15, sm: 0,   sw: 0, tr: .15, sl: 0, cl: 0 },
+  fear:     { eye: .8,  bs: 1,    bl: .4,  mo: .6, sm: -.3,  sw: .6, tr: .6, sl: 0, cl: 0 },
+  shock:    { eye: 1,   bs: 1,    bl: .8,  mo: 1,  sm: -.2,  sw: 1, tr: 1, sl: 0, cl: 0 },
+  grim:     { eye: .1,  bs: -.4,  bl: -.1, mo: 0,  sm: -.5,  sw: 0, tr: 0, sl: 0, cl: 0 },
+  deadpan:  { eye: .25, bs: 0,    bl: .2,  mo: 0,  sm: 0,    sw: 0, tr: 0, sl: 0, cl: 0 },
+  tired:    { eye: -.5, bs: .5,   bl: -.3, mo: 0,  sm: -.2,  sw: 0, tr: 0, sl: .6, cl: 0 },
+  humor:    { eye: .2,  bs: -.2,  bl: .4,  mo: .5, sm: 1,    sw: 0, tr: 0, sl: 0, cl: 0 },
+  sleep:    { eye: 0,   bs: -.1,  bl: -.4, mo: .2, sm: 0,    sw: 0, tr: 0, sl: 0, cl: 1 }
 };
 A.mixMood = (a, b, w) => { const o = {}; for (const k in a) o[k] = A.lerp(a[k], b[k], w); return o; };
 
@@ -231,8 +292,9 @@ A.prepTrack = function (c, keys) {
     const dx = k.x1 - k.x0;
     if (!k.dur) k.dur = dx !== 0 ? Math.abs(dx) / (SPEED[k.act] || .12) : 0;
     k.face = k.face || (dx !== 0 ? Math.sign(dx) : face);
-    k.mood = k.mood || mood;
-    x = k.x1; face = k.face; mood = k.mood; prev = k;
+    const given = k.mood;
+    k.mood = given || (k.act === 'lie' ? 'sleep' : mood);
+    x = k.x1; face = k.face; mood = given || mood; prev = k;
   });
   c.keys = ks; return c;
 };
@@ -242,8 +304,32 @@ function poseOf(c, k, ta) {
     const dxu = Math.abs(k.x1 - k.x0) * A.view.w / (c.sc || 1);
     if (dxu > 0 && k.dur > 0) o.freq = A.clamp(dxu / k.dur / ((k.act === 'run' ? 2.9 : 1.75) * c.legLen), .35, 3);
   }
-  return (A.ACTIONS[k.act] || A.ACTIONS.idle)(ta, c, o);
+  const p = (A.ACTIONS[k.act] || A.ACTIONS.idle)(ta, c, o), seat = seatOf(k);
+  if (seat) sitDown(p, k.act, seat);
+  if (itemOf(k)) holdItem(p, c);
+  return p;
 }
+A.hugGap = (a, b) => { const d = A.clamp(Math.abs(a.height - b.height) / 70, 0, 1); return (a.headR + b.headR) * A.lerp(.95, .7, d) + (a.torsoLen + b.torsoLen) * A.lerp(.15, .09, d); };
+A.prepCast = function (cast, tracks, scaled) {
+  tracks = tracks || {};
+  cast.forEach(c => A.prepTrack(c, tracks[c.id]));
+  const byId = {}; cast.forEach(c => { byId[c.id] = c; });
+  const xAt = (c, t) => { let k = c.keys[0]; for (const q of c.keys) if (q.t <= t) k = q; return k.dur > 0 ? A.lerp(k.x0, k.x1, A.clamp((t - k.t) / k.dur, 0, 1)) : k.x0; };
+  const plans = cast.map((c, ci) => c.keys.map(k => {
+    const o = k.act === 'hug' ? byId[k.with] : null; if (!o || o === c) return null;
+    const me = xAt(c, k.t), other = xAt(o, k.t), dir = Math.sign(other - me) || (cast.indexOf(o) > ci ? 1 : -1);
+    const mutual = o.keys.some(q => q.act === 'hug' && q.with === c.id && Math.abs(q.t - k.t) < 1.5);
+    const gap = A.hugGap(c, o) * (scaled ? c.sc : 1) / A.view.w;
+    const to = mutual ? (me + other) / 2 - dir * gap / 2 : other - dir * gap;
+    return { x: me, to, face: dir, dur: Math.max(.4, Math.abs(to - me) / .25), reach: (o.height - c.height) / c.height };
+  }));
+  cast.forEach((c, i) => {
+    if (!plans[i].some(Boolean)) return;
+    const raw = tracks[c.id].slice().sort((a, b) => a.t - b.t);
+    A.prepTrack(c, raw.map((k, j) => Object.assign({}, k, plans[i][j] || {})));
+  });
+  return cast;
+};
 A.stateAt = function (c, t, bm) {
   const ks = c.keys; let i = 0;
   for (let j = 0; j < ks.length; j++) if (ks[j].t <= t) i = j;
@@ -256,6 +342,7 @@ A.stateAt = function (c, t, bm) {
   pose.slump = m.sl; pose.hp = (pose.hp || 0) - m.sl * 10;
   const mv = cur.dur > 0 ? A.clamp(ta / cur.dur, 0, 1) : 1;
   return { xn: A.lerp(cur.x0, cur.x1, mv), face: cur.face, pose, m, look: cur.look || null, act: cur.act,
+           seat: seatOf(cur) || seatOf(prev), item: itemOf(cur) || itemOf(prev),
            jit: Math.sin(t * 45 + c.u * 7) * .6 * m.tr, moving: cur.dur > 0 && mv < 1 };
 };
 

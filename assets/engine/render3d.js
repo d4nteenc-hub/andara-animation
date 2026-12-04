@@ -125,7 +125,7 @@ function buildChar(c) {
   scene.add(G);
   for (const k of ['A', 'B']) {
     R['th' + k] = cylM(c.legW * .5 * K, SKm, G); R['sh' + k] = cylM(c.legW * .5 * K, SKm, G);
-    const lc = sp.top.style === 'dress' && sp.top.len === 'long' ? sp.top.color : sp.bottom.color, pc = toon(k === 'A' ? A.dark(lc, .08) : lc);
+    const lc = dress ? sp.top.color : sp.bottom.color, pc = toon(k === 'A' ? A.dark(lc, .08) : lc);
     R['pt' + k] = cylM(c.legW * .95 * K, pc, G); R['ps' + k] = cylM(c.legW * .9 * K, pc, G);
     R['shoe' + k] = ballM(1, toon(k === 'A' ? A.dark(sp.shoes.color, .1) : sp.shoes.color), G);
     const topc = toon(k === 'A' ? A.dark(sp.top.color, .12) : sp.top.color);
@@ -141,8 +141,8 @@ function buildChar(c) {
   if (sp.top.style === 'hoodie') ballM(1, toon(A.dark(sp.top.color, .12)), leanG, [c.sw * .95 * K, 6 * u * K, 7 * u * K]).position.set(0, c.torsoLen * K, -3 * u * K);
   const neck = cylM(c.armW * .6 * K, SKm, leanG); neck.position.y = (c.torsoLen + c.neck * .5) * K; neck.scale.y = c.neck * K * 1.8;
   const bp = has('backpack'); if (bp) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(c.sw * 2.4 * K, c.torsoLen * .62 * K, 13 * u * K), toon(bp.color)); b.position.set(0, (c.torsoLen * .69 - 4 * u) * K, -(dep + 7 * u * K)); leanG.add(b);
-    [-1, 1].forEach(s => { const st = new THREE.Mesh(new THREE.BoxGeometry(3 * u * K, c.torsoLen * .6 * K, 1.6 * K), toon(A.dark(bp.color, .25))); st.position.set(s * c.sw * .55 * K, (c.torsoLen * .66) * K, dep + .5 * K); leanG.add(st); });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(c.sw * 2.4 * K, c.torsoLen * .62 * K, 13 * u * K), toon(bp.color)); b.position.set(0, (c.torsoLen * .69 - 4 * u) * K, -(dep + 7 * u * K)); leanG.add(b); R.pack = [b];
+    [-1, 1].forEach(s => { const st = new THREE.Mesh(new THREE.BoxGeometry(3 * u * K, c.torsoLen * .6 * K, 1.6 * K), toon(A.dark(bp.color, .25))); st.position.set(s * c.sw * .55 * K, (c.torsoLen * .66) * K, dep + .5 * K); leanG.add(st); R.pack.push(st); });
   }
   const tie = has('tie'); if (tie) { const t = new THREE.Mesh(new THREE.BoxGeometry(5 * u * K, 28 * u * K, 1.4 * K), toon(tie.color)); t.position.set(0, (c.torsoLen - 18 * u) * K, dep + .9 * K); leanG.add(t); }
   const scf = has('scarf'); if (scf) { const t = new THREE.Mesh(new THREE.TorusGeometry(c.sw * .52 * K, c.armW * .8 * K, 8, 18), toon(scf.color)); t.rotation.x = Math.PI / 2; t.position.y = (c.torsoLen + 1) * K; t.scale.set(1, 1.15, 1); leanG.add(t); const tl = new THREE.Mesh(new THREE.BoxGeometry(5 * u * K, 22 * u * K, 2 * K), toon(A.dark(scf.color, .12))); tl.position.set(c.sw * .4 * K, (c.torsoLen - 10 * u) * K, dep + 2 * K); leanG.add(tl); }
@@ -154,7 +154,7 @@ function buildChar(c) {
     for (let j = 0; j < 2; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const mt = toon(dress ? sp.top.color : sp.bottom.color); mt.side = THREE.DoubleSide;
-    const lm = new THREE.Mesh(g, mt); lm.frustumCulled = false; G.add(lm); R.long = { g, pos, N };
+    const lm = new THREE.Mesh(g, mt); lm.frustumCulled = false; G.add(lm); R.long = { g, pos, N, mesh: lm };
   }
   if (has('cane')) { R.cane = cylM(1.7 * u * K, toon(has('cane').color), G); R.crook = ballM(3.2 * u * K, toon(has('cane').color), G); }
   const r = c.headR * K, k17 = r / 17, head = new THREE.Group(); G.add(head); R.head = head;
@@ -208,13 +208,58 @@ function buildChar(c) {
   let halo = null;
   if (tod.dark || sp.halo) { halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: .45 })); halo.scale.set(c.height * K * 1.5, c.height * K * 1.9, 1); halo.position.set(0, c.height * K * .5, -.5); G.add(halo); }
 
+  const seats = {}, items = {}, drapes = {};
+  const boxM = (w, h, d, mat, parent, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w * K, h * K, d * K), mat); m.position.set(x * K, y * K, z * K); parent.add(m); return m; };
+  function makeSeat(kind) {
+    const g = new THREE.Group(), d = A.seatDims(c), wood = toon('#9A6A43'), shade = toon(A.dark('#9A6A43', .22)), zw = c.hw * 1.25, leg = 4.2 * u;
+    const mid = (d.back + d.front) / 2, len = d.front - d.back;
+    boxM(len, d.thick, zw * 2, wood, g, mid, d.top - d.thick / 2, 0);
+    [-1, 1].forEach(s => {
+      boxM(leg, d.top, leg, shade, g, d.front - leg, d.top / 2, s * (zw - leg));
+      boxM(leg, kind === 'chair' ? d.rail : d.top, leg, shade, g, d.back + leg, (kind === 'chair' ? d.rail : d.top) / 2, s * (zw - leg));
+    });
+    if (kind === 'chair') boxM(leg, c.torsoLen * .2, zw * 2, wood, g, d.back + leg, d.rail - c.torsoLen * .1, 0);
+    G.add(g); return g;
+  }
+  function makeItem(name, color) {
+    const g = new THREE.Group(), def = A.ITEMS[name] || A.ITEMS.box, k = c.Lu / 29, w = def.w * k, h = def.h * k, d = def.d * k;
+    if (name === 'ball') {
+      ballM(h / 2 * K, toon(color), g);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(h / 2 * K, h * .045 * K, 8, 28), basic(0xffffff)); band.rotation.x = Math.PI / 2 + .35; g.add(band);
+    } else {
+      boxM(w, h, d, toon(color), g, 0, 0, 0);
+      if (name === 'book') boxM(2 * u, h * .84, d + 1, toon(A.light(color, .55)), g, -w * .3, 0, 0);
+      else { boxM(w * .2, h + 1, d + 1, toon(A.light(color, .35)), g, 0, 0, 0); boxM(w + 1, 1.6 * u, d + 1, toon(A.dark(color, .25)), g, 0, h * .22, 0); }
+    }
+    G.add(g); return g;
+  }
+  function makeDrape(J, long) {
+    const sh = new THREE.Shape(); A.seatedSkirt(c, J, long).forEach((p, i) => sh[i ? 'lineTo' : 'moveTo'](p[0] * K, p[1] * K));
+    const depth = (c.legGap + c.legW * 1.15) * 2 * K, m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: false }), toon(dress ? sp.top.color : sp.bottom.color));
+    m.position.z = -depth / 2; G.add(m); return m;
+  }
+
   function update(J, st, t, idx) {
     const m = st.m, P = p => V(p.x * K, p.y * K, p.z * K), yaw = J.yaw;
-    const pantsOn = longSk || (!dress && (sp.bottom.style === 'pants' || sp.bottom.style === 'shorts'));
+    const seated = !!st.seat && st.pose.sit > .5, lying = st.pose.lie > .5, holding = !!st.item && st.pose.carry > .5;
+    const skirted = longSk || dress || sp.bottom.style === 'skirt', shortSeat = seated && skirted && !longSk;
+    const pantsOn = longSk || shortSeat || (!dress && (sp.bottom.style === 'pants' || sp.bottom.style === 'shorts'));
+    const seatKey = st.seat && st.seat !== 'ground' && st.pose.sit > .05 ? st.seat : null;
+    if (seatKey && !seats[seatKey]) seats[seatKey] = makeSeat(seatKey);
+    for (const key in seats) seats[key].visible = key === seatKey;
+    const drapeKey = seated && skirted && st.pose.sit > .98 ? st.seat : null;
+    if (drapeKey && !drapes[drapeKey]) drapes[drapeKey] = makeDrape(J, longSk);
+    for (const key in drapes) drapes[key].visible = key === drapeKey;
+    const itemKey = holding ? st.item.name + st.item.color : null;
+    if (itemKey && !items[itemKey]) items[itemKey] = makeItem(st.item.name, st.item.color);
+    for (const key in items) items[key].visible = key === itemKey;
+    if (itemKey) { const it = A.itemAt(c, J, st.item.name); items[itemKey].position.set(it.x * K, it.y * K, it.z * K); items[itemKey].rotation.y = J.yaw * (st.item.name === 'book' ? .4 : 1); }
+    if (halo) { const w = c.height * K * 1.5, h = c.height * K * 1.9; halo.scale.set(lying ? h : w, lying ? w : h, 1); }
     for (const k of ['A', 'B']) {
       const hip = P(J['hip' + k]), kn = P(J['knee' + k]), an = P(J['ankle' + k]), toe = P(J['toe' + k]);
       place(R['th' + k], hip, kn); place(R['sh' + k], kn, an);
-      const full = longSk || sp.bottom.style === 'pants';
+      const full = longSk || (!dress && sp.bottom.style === 'pants');
+      R['pt' + k].scale.x = R['pt' + k].scale.z = shortSeat ? 1.3 : 1;
       R['pt' + k].visible = pantsOn; R['ps' + k].visible = pantsOn && full;
       if (pantsOn) { place(R['pt' + k], hip, !full ? lerpV(hip, kn, .8) : kn); if (full) place(R['ps' + k], kn, lerpV(kn, an, sp.cover ? 1 : .86)); }
       const sh = R['shoe' + k], rx = c.footLen * (.95 + .25 * J.turn) * K, ry = 5.5 * (.6 + .4 * c.B.leg) * u * K;
@@ -229,7 +274,8 @@ function buildChar(c) {
       R['bel' + k].visible = !tee ? false : true;
     }
     bodyG.position.set(J.base.x * K, J.hipY * K, 0); bodyG.rotation.y = yaw; leanG.rotation.x = J.lean;
-    if (R.long) {
+    if (R.long) R.long.mesh.visible = !(seated && skirted);
+    if (R.long && R.long.mesh.visible) {
       const L_ = R.long, N = L_.N, xs = [], zs = [];
       for (const q of ['A', 'B']) for (const nm of ['knee', 'ankle']) { xs.push(J[nm + q].x); zs.push(Math.abs(J[nm + q].z)); }
       const pad = c.legW * .9, hl = Math.min(-c.hw * 1.35, Math.min.apply(null, xs) - pad), hr = Math.max(c.hw * 1.35, Math.max.apply(null, xs) + pad);
@@ -246,10 +292,13 @@ function buildChar(c) {
       });
       L_.g.attributes.position.needsUpdate = true; L_.g.computeVertexNormals();
     }
+    skirt.visible = !longSk && (dress || sp.bottom.style === 'skirt') && !seated;
     if (skirt.visible) { const drop = c.legLen * (sp.type.startsWith('elder') ? .52 : .44) * K; skirt.scale.set(1, drop, 1); skirt.position.y = -drop / 2 + 6 * K; skirt.scale.z = 1; }
+    if (R.pack) R.pack.forEach(q => { q.visible = !lying; });
+    if (R.cane) R.cane.visible = R.crook.visible = !lying && !holding;
     if (R.cane) { const h = P(J.handB), gnd = V(h.x + 3 * K, 0, h.z); place(R.cane, gnd, h); R.crook.position.set(h.x, h.y + 1 * K, h.z); }
     const hp = P(J.head); head.position.copy(hp); head.rotation.set(-J.hp * D2R * .5, yaw * .6, -J.hr);
-    const ey = -.12 * r, ex = 7 * k17, blink = ((t + idx * 1.3) % 4.6) > 4.48 ? .1 : 1;
+    const ey = -.12 * r, ex = 7 * k17, blink = Math.min(1 - .9 * m.cl, ((t + idx * 1.3) % 4.6) > 4.48 ? .1 : 1);
     const rx = Math.min(4.8 * (1 + .12 * m.eye) * c.eyeK * k17, glass ? frx * .78 : 1e9), ry = Math.min(5.8 * (1 + .2 * m.eye) * c.eyeK * k17, glass ? fry * .8 : 1e9) * blink, lk = st.look || [0, 0];
     [-1, 1].forEach((s, i) => {
       const w = whites[i], p = pupils[i], x = s * ex;
@@ -276,7 +325,8 @@ function buildChar(c) {
 }
 
 const cast = (SCENE.cast || []).map(sp => A.makeChar(sp));
-cast.forEach(c => { c.sc = 1 / (1 + c.spec.z * .18); A.prepTrack(c, (SCENE.tracks || {})[c.id]); });
+cast.forEach(c => { c.sc = 1 / (1 + c.spec.z * .18); });
+A.prepCast(cast, SCENE.tracks, false);
 const chars = cast.map(buildChar);
 const dur = SCENE.duration || 20, camKeys = ((SCENE.camera && SCENE.camera.keys) || []).slice().sort((a, b) => a.t - b.t);
 function camAt(t) {
@@ -298,7 +348,9 @@ window.renderFrame = function (t) {
   cam.position.set(cx, cy, D0 / zoom); cam.lookAt(cx, lookY0, 0);
   chars.forEach((ch, i) => {
     const c = ch.c, st = A.stateAt(c, t, sty.m), J = A.solve(c, st.pose);
-    ch.G.position.set((st.xn - .5) * WORLD_H * aspect + st.jit * K, 0, -c.spec.z * 1.45); ch.G.scale.x = st.face;
+    const lie = st.pose.lie || 0, ls = A.lieShift(c, J, lie);
+    ch.G.position.set((st.xn - .5) * WORLD_H * aspect + st.jit * K + ls.x * K * st.face, ls.y * K, -c.spec.z * 1.45); ch.G.scale.x = st.face;
+    ch.G.rotation.z = Math.PI / 2 * lie * st.face;
     ch.update(J, st, t, i);
   });
   ren.render(scene, cam);

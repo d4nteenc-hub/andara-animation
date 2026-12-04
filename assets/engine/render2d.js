@@ -76,8 +76,17 @@ function drawChar(c, st, J, t, idx) {
   const longSk = dress ? top.len === 'long' : bot.style === 'longskirt', sleeveCol = k => (k === 'A' && prof) ? A.dark(top.color, .14) : top.color;
   const out = [];
   const hasAcc = n => sp.acc.find(a => a.name === n);
+  const seated = !!st.seat && st.pose.sit > .5, lying = st.pose.lie > .5, holding = !!st.item && st.pose.carry > .5;
+  const shape = (pts, col) => poly(pts.map(p => [p[0], -p[1]]), col, 4);
 
-  const bp = hasAcc('backpack');
+  if (st.seat && st.seat !== 'ground' && st.pose.sit > .05) {
+    const d = A.seatDims(c), wood = '#9A6A43', shade = A.dark(wood, .22), w = 4.6 * c.u;
+    if (st.seat === 'chair') out.push(L({ x: d.back + 2, y: 2 }, { x: d.back + 2, y: d.rail }, w, shade), L({ x: d.back + 2, y: d.rail }, { x: d.back + 2, y: d.rail - c.torsoLen * .2 }, w * 1.8, wood));
+    else out.push(L({ x: d.back + 2, y: 2 }, { x: d.back + 2, y: d.top }, w, shade));
+    out.push(L({ x: d.front - 3, y: 2 }, { x: d.front - 3, y: d.top }, w, shade), shape([[d.back, d.top], [d.front, d.top], [d.front, d.top - d.thick], [d.back, d.top - d.thick]], wood));
+  }
+
+  const bp = !lying && hasAcc('backpack');
   if (bp) {
     const bx = A.lerp(0, -(c.sw * .62 + 9), turn), bw = A.lerp(c.sw * 1.2, 11, turn);
     out.push('<rect x="' + f(T.x + bx - bw) + '" y="' + f(-T.y + 4) + '" width="' + f(bw * 2) + '" height="' + f(c.torsoLen * .62) + '" rx="' + f(5 * c.u) + '" fill="' + bp.color + '"/>');
@@ -89,13 +98,16 @@ function drawChar(c, st, J, t, idx) {
     if (longSk) { const lc = (k === 'A' && prof) ? A.dark(dress ? top.color : bot.color, .14) : (dress ? top.color : bot.color); s += L(hip, kn, bw, lc) + L(kn, an, bw * .95, lc); }
     else if (bot.style === 'pants' && !dress) s += L(hip, kn, bw, bc) + L(kn, pt(kn, an, sp.cover ? 1 : .86), bw * .95, bc);
     else if (bot.style === 'shorts' && !dress) s += L(hip, pt(hip, kn, .8), bw * 1.08, bc);
+    else if (seated) s += L(hip, pt(hip, kn, .8), bw * 1.15, (k === 'A' && prof) ? A.dark(dress ? top.color : bot.color, .14) : (dress ? top.color : bot.color));
     const sc = (k === 'A' && prof) ? A.dark(sp.shoes.color, .15) : sp.shoes.color;
     const rx = c.footLen * (.95 + .25 * turn), ry = 5.5 * (.6 + .4 * c.B.leg) * c.u;
     s += '<ellipse cx="' + f((an.x + toe.x) / 2 + (1 - turn) * l * 2.5) + '" cy="' + f(-(an.y - c.footH + ry * .9)) + '" rx="' + f(rx) + '" ry="' + f(ry) + '" fill="' + sc + '"/>';
     return s;
   };
   out.push(leg('A'), leg('B'));
-  if (longSk) {
+  if (seated && (longSk || dress || bot.style === 'skirt')) {
+    out.push(shape(A.seatedSkirt(c, J, longSk), dress ? top.color : bot.color));
+  } else if (longSk) {
     const col = dress ? top.color : bot.color, sway = Math.sin(t * 2 + idx) * 1.2 * c.u;
     const xs = ['A', 'B'].reduce((a, q) => a.concat([J['knee' + q].x, J['ankle' + q].x]), []);
     const pad = c.legW * .9, wt = J.ew(c.hw * .98, c.hw * .6), wb = J.ew(c.hw * 1.35, c.hw * 1);
@@ -129,9 +141,22 @@ function drawChar(c, st, J, t, idx) {
   const tie = hasAcc('tie'); if (tie) out.push(poly([[T.x - 3 * c.u, -T.y + 2], [T.x + 3 * c.u, -T.y + 2], [T.x + 2 * c.u, -T.y + 26 * c.u], [T.x, -T.y + 30 * c.u], [T.x - 2 * c.u, -T.y + 26 * c.u]], tie.color, 1));
   if (bp) { const a = { x: T.x - wS * .55, y: T.y - 2 }, b = { x: Bp.x - wH * .5, y: Bp.y + c.torsoLen * .25 }; out.push(L(a, b, 3, A.dark(bp.color, .25)), L({ x: T.x + wS * .55, y: T.y - 2 }, { x: Bp.x + wH * .5, y: Bp.y + c.torsoLen * .25 }, 3, A.dark(bp.color, .25))); }
   const bag = hasAcc('bag'); if (bag) { const a = J.shA, b = { x: Bp.x + wH, y: Bp.y + 6 }; out.push(L({ x: a.x + 2, y: a.y + 2 }, b, 2.6, A.dark(bag.color, .2)), poly([[b.x - 8 * c.u, -b.y - 4], [b.x + 8 * c.u, -b.y - 4], [b.x + 8 * c.u, -b.y + 11 * c.u], [b.x - 8 * c.u, -b.y + 11 * c.u]], bag.color, 3)); }
+  const thing = () => {
+    const it = A.itemAt(c, J, st.item.name), col = st.item.color, w = A.lerp(it.w, Math.max(it.d, it.w * .5), turn), h = it.h, x = it.x, y = it.y;
+    const box = (x0, y0, x1, y1, fill) => shape([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], fill);
+    if (st.item.name === 'ball') return C({ x, y }, h / 2, col) + '<path d="M' + f(x - h * .47) + ' ' + f(-y) + 'Q' + f(x) + ' ' + f(-y + h * .3) + ' ' + f(x + h * .47) + ' ' + f(-y) + '" fill="none" stroke="#FFFFFF" stroke-width="' + f(h * .09) + '" opacity=".8"/>';
+    if (st.item.name === 'book') return box(x - w / 2, y - h / 2, x + w / 2, y + h / 2, col) + L({ x: x - w * .3, y: y - h * .42 }, { x: x - w * .3, y: y + h * .42 }, 1.8 * c.u, A.light(col, .55));
+    return box(x - w / 2, y - h / 2, x + w / 2, y + h / 2, col) + box(x - w * .1, y - h / 2, x + w * .1, y + h / 2, A.light(col, .35)) + L({ x: x - w / 2, y: y + h * .22 }, { x: x + w / 2, y: y + h * .22 }, 1.6 * c.u, A.dark(col, .25));
+  };
+  const over = st.act === 'hug' && prof;
   if (!prof) out.push(arm('A'));
-  out.push(arm('B'));
-  const cane = hasAcc('cane'); if (cane) { const h = J.handB; out.push(L(h, { x: h.x + 3, y: 0 }, 3.4 * c.u, cane.color), '<path d="M' + f(h.x - 5 * c.u) + ' ' + f(-h.y - 2) + 'Q' + f(h.x) + ' ' + f(-h.y - 9 * c.u) + ' ' + f(h.x + 5 * c.u) + ' ' + f(-h.y - 2) + '" fill="none" stroke="' + cane.color + '" stroke-width="' + f(3.4 * c.u) + '" stroke-linecap="round"/>'); }
+  if (holding && prof) out.push(thing());
+  if (!over) out.push(arm('B'));
+  if (holding) {
+    if (!prof) out.push(thing());
+    out.push(C(prof ? J.handB : J.handA, c.armW * .9, SK), C(J.handB, c.armW * .9, SK));
+  }
+  const cane = !lying && !holding && hasAcc('cane'); if (cane) { const h = J.handB; out.push(L(h, { x: h.x + 3, y: 0 }, 3.4 * c.u, cane.color), '<path d="M' + f(h.x - 5 * c.u) + ' ' + f(-h.y - 2) + 'Q' + f(h.x) + ' ' + f(-h.y - 9 * c.u) + ' ' + f(h.x + 5 * c.u) + ' ' + f(-h.y - 2) + '" fill="none" stroke="' + cane.color + '" stroke-width="' + f(3.4 * c.u) + '" stroke-linecap="round"/>'); }
 
   const r = c.headR, k = r / 17, hx = J.head.x, hy0 = -J.head.y, R = r * 1.07;
   const hcol = sp.hair.color, hs = sp.hair.style, ws = sp.head.style, wc = sp.head.color;
@@ -151,7 +176,7 @@ function drawChar(c, st, J, t, idx) {
   out.push('<circle cx="' + f(hx) + '" cy="' + f(hy0 + (ws === 'hijab' ? r * .06 : 0)) + '" r="' + f(ws === 'hijab' ? r * .93 : r) + '" fill="' + SK + '"/>');
   const dy = -J.hp * .25 * k, ey = hy0 + .12 * r + dy;
   const exA = hx + A.lerp(-7, .5, turn) * k, exB = hx + A.lerp(7, 11.5, turn) * k;
-  const lk = st.look || [0, 0], blink = ((t + idx * 1.3) % 4.6) > 4.48 ? .1 : 1;
+  const lk = st.look || [0, 0], blink = Math.min(1 - .9 * m.cl, ((t + idx * 1.3) % 4.6) > 4.48 ? .1 : 1);
   const gl = hasAcc('glasses'), frx = 6.3 * c.eyeK * k, fry = 7.4 * c.eyeK * k, fA = frx * (1 - .12 * turn), fB = frx * (1 - .3 * turn);
   const erx = 4.8 * (1 + .12 * m.eye) * c.eyeK * k, rxs = [Math.min(erx * (1 - .05 * turn), gl ? fA * .78 : 1e9), Math.min(erx * (1 - .25 * turn), gl ? fB * .78 : 1e9)];
   const ry = Math.min(5.8 * (1 + .2 * m.eye) * c.eyeK * k, gl ? fry * .8 : 1e9) * blink, pdy = A.clamp(lk[1] * 1.8 * k, -ry * .5, ry * .5), pr = 2.2 * k * (1 + .1 * m.eye);
@@ -160,7 +185,7 @@ function drawChar(c, st, J, t, idx) {
   out.push(brow(exA, -1, 1 - .05 * turn) + brow(exB, 1, 1 - .3 * turn));
   [exA, exB].forEach((ex, i) => {
     const rx = rxs[i], pdx = A.clamp((lk[0] * 1.8 + 1.4 * turn) * k, -rx * .55, rx * .55);
-    out.push('<ellipse cx="' + f(ex) + '" cy="' + f(ey) + '" rx="' + f(rx) + '" ry="' + f(Math.max(.6, ry)) + '" fill="#FFFFFF"/>');
+    out.push(m.cl > .5 ? '<path d="M' + f(ex - rx) + ' ' + f(ey - rx * .25) + 'Q' + f(ex) + ' ' + f(ey + rx * .75) + ' ' + f(ex + rx) + ' ' + f(ey - rx * .25) + '" fill="none" stroke="#FFFFFF" stroke-width="' + f(1.9 * k) + '" stroke-linecap="round"/>' : '<ellipse cx="' + f(ex) + '" cy="' + f(ey) + '" rx="' + f(rx) + '" ry="' + f(Math.max(.6, ry)) + '" fill="#FFFFFF"/>');
     if (blink > .5) out.push('<circle cx="' + f(ex + pdx) + '" cy="' + f(ey + pdy) + '" r="' + f(Math.min(pr, rx * .6)) + '" fill="' + SK + '"/>');
     if (sp.lashes) {
       const s = i ? 1 : -1;
@@ -193,12 +218,13 @@ function drawChar(c, st, J, t, idx) {
   }
   out.push('</g>');
   const sc = hasAcc('scarf'); if (sc) out.push(L({ x: T.x - wS * .6, y: T.y + 1 }, { x: T.x + wS * .6, y: T.y + 1 }, c.armW * 1.7, sc.color) + L({ x: T.x + wS * .4, y: T.y }, { x: T.x + wS * .5, y: T.y - 22 * c.u }, 5.5 * c.u, A.dark(sc.color, .12)));
-  return out.join('');
+  return { body: out.join(''), over: over ? arm('B') : '' };
 }
 
 const meteorDefs = met ? '<linearGradient id="tr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="-306" y2="-180"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FF7A4C" stop-opacity="0"/></linearGradient>' : '';
 const cast = (SCENE.cast || []).map(sp => A.makeChar(sp));
-cast.forEach(c => { c.sc = 1 / (1 + c.spec.z * .18); A.prepTrack(c, (SCENE.tracks || {})[c.id]); });
+cast.forEach(c => { c.sc = 1 / (1 + c.spec.z * .18); });
+A.prepCast(cast, SCENE.tracks, true);
 const order = cast.map((c, i) => i).sort((a, b) => (cast[b].spec.z - cast[a].spec.z) || (a - b));
 const needHalo = tod.dark;
 const headTop = cast.reduce((m, c) => Math.min(m, feet0 - c.spec.z * H * .032 - (c.height + 18 * c.u) * S * c.sc), H * .5);
@@ -210,12 +236,12 @@ stage.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + 
  '<radialGradient id="halo"><stop offset="0" stop-color="' + tod.glow + '" stop-opacity=".42"/><stop offset="1" stop-color="' + tod.glow + '" stop-opacity="0"/></radialGradient>' +
  '<radialGradient id="vg" gradientUnits="userSpaceOnUse" cx="' + W / 2 + '" cy="' + H * .5 + '" r="' + f(Math.max(W, H) * .68) + '"><stop offset=".55" stop-color="#0A0612" stop-opacity="0"/><stop offset="1" stop-color="#0A0612" stop-opacity="' + (env.tod === 'day' ? .3 : .62) + '"/></radialGradient>' +
  '</defs><g id="world">' + envSvg +
- order.map(i => '<g id="ch' + i + '"></g>').join('') + ashs + '</g>' + (fx.vignette ? '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#vg)"/>' : '') + '</svg>';
+ order.map(i => '<g id="ch' + i + '"></g>').join('') + order.map(i => '<g id="ov' + i + '"></g>').join('') + ashs + '</g>' + (fx.vignette ? '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#vg)"/>' : '') + '</svg>';
 
 const $ = id => stage.querySelector('#' + id);
 const world = $('world'), metG = $('met'), flG = $('fl'), plG = $('pl'), gm = stage.querySelector('#gm'), clouds = stage.querySelectorAll('.cl');
 const starEls = stage.querySelectorAll('.st'), ashEls = stage.querySelectorAll('.ash');
-const groups = cast.map((c, i) => $('ch' + i));
+const groups = cast.map((c, i) => $('ch' + i)), overs = cast.map((c, i) => $('ov' + i));
 const dur = SCENE.duration || 20;
 const camKeys = ((SCENE.camera && SCENE.camera.keys) || []).slice().sort((a, b) => a.t - b.t);
 function camAt(t) {
@@ -246,10 +272,13 @@ window.renderFrame = function (t) {
   world.setAttribute('transform', 'translate(' + f(W / 2 + Math.sin(t * 31) * shk) + ' ' + f(H / 2 + Math.sin(t * 27) * shk) + ') scale(' + zoom.toFixed(4) + ') translate(' + f(-camX) + ' ' + f(-camY) + ')');
   cast.forEach((c, i) => {
     const st = A.stateAt(c, t, sty.m), J = A.solve(c, st.pose), sc = S * c.sc;
-    const px = st.xn * W + st.jit * sc, py = feet0 - c.spec.z * H * .032;
-    groups[i].setAttribute('transform', 'translate(' + f(px) + ' ' + f(py) + ') scale(' + f(sc * st.face) + ' ' + f(sc) + ')');
+    const px = st.xn * W + st.jit * sc, py = feet0 - c.spec.z * H * .032, lie = st.pose.lie || 0, ls = A.lieShift(c, J, lie);
+    groups[i].setAttribute('transform', 'translate(' + f(px + ls.x * sc * st.face) + ' ' + f(py - ls.y * sc) + ') scale(' + f(sc * st.face) + ' ' + f(sc) + ')' + (lie > .001 ? ' rotate(' + f(-90 * lie) + ')' : ''));
     const halo = (c.spec.halo !== undefined ? c.spec.halo : needHalo) ? '<ellipse cx="0" cy="' + f(-c.height * .5) + '" rx="' + f(c.height * .4) + '" ry="' + f(c.height * .62) + '" fill="url(#halo)"/>' : '';
-    groups[i].innerHTML = halo + drawChar(c, st, J, t, i);
+    const art = drawChar(c, st, J, t, i);
+    groups[i].innerHTML = halo + art.body;
+    overs[i].setAttribute('transform', groups[i].getAttribute('transform'));
+    overs[i].innerHTML = art.over;
   });
 };
 window.__READY__ = true;
